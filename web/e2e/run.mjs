@@ -25,7 +25,7 @@ const SCREENS = process.argv.includes("--screens");
 const OUT = new URL("./output/", import.meta.url).pathname;
 if (SCREENS) mkdirSync(OUT, { recursive: true });
 
-const PAGES = ["/", "/app", "/app/assistant", "/app/learn", "/app/simulate", "/app/trajectory", "/app/inspector", "/app/control", "/app/parking", "/app/workbench", "/app/research", "/app/architecture", "/app/matlab", "/app/knowledge", "/app/predict", "/app/vehicles", "/app/models", "/app/settings", "/app/design", "/app/does-not-exist"];
+const PAGES = ["/", "/app", "/app/assistant", "/app/learn", "/app/simulate", "/app/fallback", "/app/trajectory", "/app/inspector", "/app/control", "/app/parking", "/app/workbench", "/app/research", "/app/architecture", "/app/matlab", "/app/knowledge", "/app/predict", "/app/vehicles", "/app/models", "/app/settings", "/app/design", "/app/does-not-exist"];
 // raw i18n keys look like "simulate.title" or "app:models.x": letters, dots, no spaces
 const RAW_KEY = /(^|\s)(common|app|domain|inspector|landing):[a-z]|(^|\s)[a-z]+(\.[a-zA-Z_]+){2,}(\s|$)/;
 const failures = [];
@@ -163,6 +163,19 @@ await lesson.getByRole("button", { name: "Show the answer" }).click({ timeout: 6
 await lesson.getByText(/cuts the corner/).waitFor();
 await checkText(page, "lessons");
 
+// fallback / minimal risk: reference run, then a preset that violates the invariant
+t0 = Date.now();
+await page.goto(BASE + "/app/fallback", { waitUntil: "networkidle" });
+await page.getByText(/Chosen: Fallback A/).waitFor({ timeout: 30000 });
+await page.locator(".fallback-view").waitFor();
+await page.getByLabel("Scenario preset").selectOption("excessive_deceleration");
+await page.getByText(/Invariant violated/).first().waitFor({ timeout: 30000 });
+await page.getByLabel("Scenario preset").selectOption("reference_highway_80");
+await page.getByText(/Invariant satisfied/).first().waitFor({ timeout: 30000 });
+timings["workflow fallback"] = Date.now() - t0;
+await checkText(page, "fallback");
+if (SCREENS) await page.screenshot({ path: `${OUT}fallback-result-en-dark.png`, fullPage: true });
+
 // German workflow labels
 const de = await newPage("de", "dark");
 await de.goto(BASE + "/app/inspector", { waitUntil: "networkidle" });
@@ -175,7 +188,7 @@ if (SCREENS) await de.screenshot({ path: `${OUT}inspector-lateral-de-dark.png`, 
 
 // mobile layout: navigation behind the menu button, no horizontal overflow
 const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
-await mobile.goto(BASE + "/app/simulate", { waitUntil: "networkidle" });
+await mobile.goto(BASE + "/app/fallback", { waitUntil: "networkidle" });
 const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 if (overflow > 1) failures.push(`mobile: horizontal overflow ${overflow}px`);
 await mobile.getByRole("button", { name: "Open navigation" }).click();

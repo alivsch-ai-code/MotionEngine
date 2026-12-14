@@ -14,6 +14,7 @@ const ACTIONS: { to: string; icon: IconName; key: string }[] = [
   { to: "/app/control", icon: "settings", key: "control" },
   { to: "/app/workbench", icon: "route", key: "workbench" },
   { to: "/app/simulate", icon: "play", key: "simulate" },
+  { to: "/app/fallback", icon: "shield", key: "fallback" },
   { to: "/app/inspector", icon: "sigma", key: "inspector" },
   { to: "/app/models", icon: "brain", key: "models" },
 ];

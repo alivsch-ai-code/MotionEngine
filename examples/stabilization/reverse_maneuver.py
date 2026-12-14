@@ -20,7 +20,7 @@ from vdsim.stabilization.trajectories import SpeedProfile, build_trajectory, pat
 
 def main():
     cfg = load_vehicle_preset("mid_size_sedan")
-    lh, l = cfg.vehicle.cg_to_rear, cfg.vehicle.wheelbase
+    lh = cfg.vehicle.cg_to_rear
     # forward: left arc, then stop
     fwd_path = path_from_curvature(lambda s: smooth_bump(s, 4, 9, 2.0, 0.15), 20)
     fwd = build_trajectory(fwd_path, SpeedProfile([(0, 0), (3, 2.0), (6.5, 2.0), (10, 0.0), (11, 0.0)]))

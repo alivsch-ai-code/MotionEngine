@@ -18,7 +18,7 @@ stack, neural vehicle models, a REST API and a web app, in one open-source Pytho
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://docs.astral.sh/ruff/)
 
-[Quick start](#quick-start) · [Why MotionEngine](#why-motionengine) · [Web app](#web-app) · [Features](#features) ·
+[Quick start](#quick-start) · [Fallback simulation](#fallback--minimal-risk-simulation) · [Why MotionEngine](#why-motionengine) · [Web app](#web-app) · [Features](#features) ·
 [Performance](#performance) · [Documentation](docs/) · [Contributing](CONTRIBUTING.md)
 
 <br/>
@@ -46,6 +46,7 @@ stack, neural vehicle models, a REST API and a web app, in one open-source Pytho
 | **Checked against real cars** | The single-track model is replayed with 46 hours of measured drives of four production cars. With public parameters and no fit it explains 79 to 95 % of the measured lateral acceleration of three of them; the [validation report](docs/validation/measured_data.md) also shows where it does not. |
 | **Ready to deploy** | REST API with OpenAPI, API key, concurrency and runtime limits, Prometheus metrics and a Docker image that ships the web app. `docker compose up` gives you the whole platform on port 8000. |
 | **Tested and measured** | 860+ tests including physical plausibility, Monte Carlo and scenario regression against golden KPIs; CI on Linux and Windows with Python 3.10–3.13, CodeQL and secret scanning. Every performance number in this README is reproducible with `benchmarks/run_benchmarks.py`. |
+| **A fallback you can break** | The [fallback / minimal-risk simulation](#fallback--minimal-risk-simulation) injects planner, localization, actuator and sensor faults into a deterministic scenario backend and shows whether a minimal risk maneuver still exists — candidates with hard-filter rejection reasons, the safety invariant, state timeline and trajectory, plus a bilingual background section on DDT fallback, MRM/MRC, standards and validation. Push the deceleration past the 4.0 m/s² limit and the invariant flips: no feasible fallback, no unchecked trajectory. |
 | **Just ask** | The assistant in the web app turns a sentence like *"double lane change at 100 km/h on a wet road with the sports car"* into simulations and plans, runs them with the real models and explains the numbers. It answers in English or German. |
 | **Built to be extended** | Vehicle models, tire models, controllers, maneuvers and planner nodes plug into a registry: add a component without touching the core, in Python, C++ or Rust. |
 
@@ -79,6 +80,7 @@ A browser UI on top of the REST API, in **English and German**, with a **dark an
 | **Learn** | thirteen lessons on tracking control, planning and the whole system: a question, a real experiment, the numbers, the answer |
 | **Controller lab** | Pure Pursuit, Stanley, LQR, MPC and the Werling controller on the same path and vehicle; KPIs, signals and the control law with the value of every term at any moment; friction, actuator dynamics, side force |
 | **Simulation** | maneuver, vehicle, vehicle model and controllers; KPIs with units, time series and top view; run comparison (KPI table, overlaid paths and signals), PDF report, save and load runs |
+| **Fallback / Minimal risk** | fault injection (planner, localization, actuators, camera/LiDAR/radar) against nine deterministic minimal-risk scenarios; animated top view with chosen and rejected candidate paths, KPI tiles, Nominal/Degraded/MRM/MRC state timeline, candidate table with rejection reasons, v(t)/a(t)/y(t)/a_y(t) charts, CSV/JSON download and a background section (terms, invariant, standards, methods, validation, limits, sources) in English and German |
 | **Trajectory editor** | draw a path through draggable waypoints with corner radii, limit the speed by lateral acceleration, add a friction map, then drive it in the simulation |
 | **Trajectory inspector** | one planning cycle in seven steps, each with formula, values, source and chart |
 | **Workbench** | run the complete automated-driving stack on one of 14 scenarios; choose the component and parameters of every layer; animated top view with candidates and selected trajectory of each planning cycle; cost terms, signals, KPIs, mission criteria, events and runtime per node; live mode with pause and single step; conditions from ideal to realistic (double-track vehicle, actuator dynamics, sensor noise and latency, friction); parameter dialog per component; download a result and load it again |
@@ -112,6 +114,8 @@ Open http://localhost:8000 for the web app and http://localhost:8000/docs for th
 1. **Learn**: run lesson 1. It takes a minute and shows what the look-ahead distance of Pure Pursuit does.
 2. **Controller lab**: compare controllers on the same path and move the slider through the control law.
 3. **Workbench**: run a scenario with ideal conditions, then with realistic ones, and compare the tracking error.
+4. **Fallback / Minimal risk**: run the reference preset (planner failure at 80 km/h), then raise the
+   deceleration above 4.0 m/s² and watch the safety invariant flip to violated.
 
 **As a Python package:**
 
@@ -142,6 +146,57 @@ for kpi in evaluate(result):
 
 ---
 
+## Fallback / minimal-risk simulation
+
+What happens when the driving task itself can no longer be performed — planner, localization or actuator
+failure, the **DDT fallback** of SAE J3016? The vehicle must reach a **minimal risk condition (MRC)**, a stable
+stopped state, preferably on the shoulder, via a **minimal risk maneuver (MRM)**. MotionEngine models that
+decision as a small, deterministic simulation environment you can break on purpose:
+
+- **Scenario backend** (`vdsim.simulation.fallback_scenarios`): nine presets (reference highway 80 km/h, blocked
+  shoulder, deceleration above the limit, 130 km/h, object on the shoulder, planner failure, localization
+  failure, sensor degradation, healthy system), fault injection via health flags, a world model with static
+  objects and uncertainties, and validated parameter overrides. A run drives nominally until the trigger time,
+  then plans the MRM from the ego state reached by then. Runs are pure functions of the scenario — same input,
+  same `run_id`, same result — and export the sampled trajectory (`t, x, y, theta, v, a, kappa, ay, s, d, state`,
+  ISO 8855, SI units) as CSV/JSON.
+- **Decision layer** (`vdsim.planning.minimal_risk`): nominal, shoulder-stop, in-lane-stop and hard-stop
+  candidates, hard filters (deceleration limit 4.0 m/s² by default — the UN Regulation No. 157 MRM target value,
+  a parameter, not a compliance claim; shoulder free; lateral-acceleration limit; collision against world-model
+  objects with the ego footprint inflated by the localization uncertainty; an MRC must be reached), a
+  risk-dominated cost, and a safety monitor that reports the **fallback invariant** — a feasible MRM exists from
+  this state — instead of emitting an unchecked trajectory when none does. Every candidate is delivered with
+  feasibility, machine-readable rejection reasons, cost and its sampled path.
+- **Web page** (`/app/fallback`, English/German): preset picker, speed (30–130 km/h) and deceleration
+  (1.0–6.0 m/s²) sliders, trigger time, shoulder switch and fault switches re-run the scenario live. Animated
+  top view (lane, shoulder, objects, chosen and rejected candidate paths), KPI tiles, state timeline
+  (Nominal/Degraded/MRM/MRC), candidate table, charts, per-second samples and CSV/JSON download. Below it, a
+  background section explains the terms (DDT fallback, MRM, MRC, emergency maneuver), the invariant, the
+  sensor-to-trajectory pipeline, the standards landscape (SAE J3016, UN R157, ISO 26262/21448, ISO/PAS 8800,
+  ISO/TS 5083, UL 4600, IEEE 2846, UNECE ADS draft), method comparison, validation and the simulation's limits,
+  with sources.
+- **REST API**: `GET /minimal-risk/scenarios` (preset catalog) and `POST /minimal-risk/scenarios/run` (preset or
+  custom parameters; invalid values return 422). The older single-decision `POST /minimal-risk` is unchanged.
+
+Reference case: planner failure at 80 km/h, free shoulder, 2.8 m/s² → shoulder stop, standstill 7.9 s after the
+trigger, 88 m braking distance. Block the shoulder and the same physics stops in the live lane; demand more than
+the deceleration limit and no candidate is feasible — the invariant is violated and the run ends at the trigger
+instead of inventing a maneuver.
+
+**Run it** (backend and frontend in two terminals, from the repository root):
+
+```bash
+pip install -e ".[api]"
+motion-engine-api --port 8000        # REST API on http://127.0.0.1:8000
+cd web && npm ci && npm run dev      # web app on http://localhost:5173/app/fallback
+```
+
+With the built web app (`docker compose up`, or `MOTIONENGINE_WEB_DIR=web/dist motion-engine-api --port 8000`)
+the page is at http://localhost:8000/app/fallback. Without a reachable API the page shows a start hint instead
+of substitute data. The same runs work headless:
+`python examples/planning/minimal_risk_scenarios.py --preset object_on_shoulder --csv out.csv`.
+Method, model, terms, standards, limits and sources: [docs/planning/minimal_risk.md](docs/planning/minimal_risk.md).
+
 ## Features
 
 | Area | What you get |
@@ -153,7 +208,7 @@ for kpi in evaluate(result):
 | **Automated driving** | full stack from scenario to actuators, 14 AD scenarios with missions and success criteria (overtaking, merging, cut-in, intersections, roundabout, evasion, parking) |
 | **Analysis** | 22 ISO and ADAS test scenarios, automated KPI evaluation with ratings, PDF and Markdown reports, linear and quasi-static vehicle analysis, parameter sweeps |
 | **Machine learning** | MLP surrogates trained against a physics teacher, ONNX and HTTP model backends, closed-loop validation, neural models usable as vehicle models; a learned trajectory planner that imitates the Werling planner and is verified by it ([method and results](docs/learning/trajectory_model.md)) |
-| **Interfaces** | chat assistant (natural language → simulations and plans), web app (EN/DE), PySide6 desktop workbench with live top view and 3D view, REST API, Python library, command line |
+| **Interfaces** | chat assistant (natural language → simulations and plans), web app (EN/DE) including the [fallback simulation](#fallback--minimal-risk-simulation), PySide6 desktop workbench with live top view and 3D view, REST API, Python library, command line |
 
 ---
 
@@ -200,6 +255,12 @@ MotionEngine follows a layered architecture where dependencies point strictly do
 all components through abstract interfaces (`vdsim.core.interfaces`) and a plugin registry. Adding a vehicle model,
 tire model, controller or maneuver requires **no changes** to the core. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 for data flow, UML diagrams and the extension API.
+
+The fallback simulation follows the same layering: `vdsim.planning.minimal_risk` is the decision layer (candidates,
+hard filters, safety monitor), `vdsim.simulation.fallback_scenarios` packages it into deterministic scenario runs
+(presets, fault injection, state timeline, metrics, export), `vdsim.service` exposes it as
+`/minimal-risk/scenarios` and `/minimal-risk/scenarios/run`, and the web app renders it at `/app/fallback`
+(`web/src/pages/Fallback.tsx`) without re-deriving the maneuver model client-side.
 
 ---
 
@@ -320,7 +381,10 @@ curl -s -X POST localhost:8000/simulate -H "Content-Type: application/json" \
 ```
 
 Endpoints: `/health`, `/metrics` (Prometheus), `/vehicle`, `/vehicle/{preset}`, `/trajectory`, `/simulate`, `/plan`,
-`/plan/explain`, `/park`, `/predict`, `/workbench` (catalog, runs, live sessions, import, experiments), `/trajectory/waypoints`, `/simulate/report`, `/matlab`, `/knowledge`, `/models` (train, jobs, connect, evaluate), `/chat` (assistant, server-sent events).
+`/plan/explain`, `/park`, `/predict`, `/minimal-risk` (single MRM decision), `/minimal-risk/scenarios` and
+`/minimal-risk/scenarios/run` (fallback simulation), `/control` (controller lab), `/workbench` (catalog, runs, live
+sessions, import, experiments), `/trajectory/waypoints`, `/simulate/report`, `/matlab`, `/knowledge`, `/models`
+(train, jobs, connect, evaluate), `/chat` (assistant, server-sent events).
 
 | Variable | Effect |
 |---|---|
@@ -455,10 +519,10 @@ MotionEngine/
 │   ├── powertrain/             ICE, electric motor, gearbox, brakes (EBD)
 │   ├── actuators/              Latency chain, steering actuator, characteristic
 │   ├── controllers/            Stanley, Pure Pursuit, MPC, ACC, AEB, ESP, ABS, ...
-│   ├── planning/               Werling planner, cost, constraints, collision
+│   ├── planning/               Werling planner, cost, constraints, collision, minimal-risk (MRM) layer
 │   ├── stabilization/          Tracking controllers, vehicle layers
 │   ├── trajectory/             Trajectory model, generators, loaders, OpenDRIVE
-│   ├── simulation/             Solver (RK4/Heun/Euler), simulator, scenarios
+│   ├── simulation/             Solver (RK4/Heun/Euler), simulator, scenarios, fallback scenario runs
 │   ├── analysis/               Linear & quasi-static vehicle analysis
 │   ├── reporting/              KPIs, PDF/Markdown reports
 │   ├── ad/, world/             Automated driving stack, AD scenarios and missions
@@ -470,7 +534,8 @@ MotionEngine/
 │   └── gui/                    PySide6 desktop application
 ├── web/                        Web app (React, TypeScript, Vite; locales en/de)
 ├── configs/                    Vehicle presets, scenario library, trajectories
-├── tests/                      pytest suite (~67 test files)
+├── tests/                      pytest suite (80 test files)
+├── lane_change/                Original lane-change latency study (ships with the package; run_lane_change.py)
 ├── examples/                   Planning, stabilization, custom nodes
 ├── docs/                       Architecture, references, design system, brand assets, reviews
 ├── benchmarks/                 Performance benchmarks

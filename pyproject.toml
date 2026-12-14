@@ -93,7 +93,9 @@ motion-engine-scenario = "vdsim.cli.scenario:main"
 motion-engine-api = "vdsim.service.app:main"
 
 [tool.setuptools.packages.find]
-include = ["vdsim*"]
+# vdsim is the platform; lane_change is the original latency study (run_lane_change.py,
+# tests/test_lane_change_study_and_gui.py) and ships with it so its imports also work installed
+include = ["vdsim*", "lane_change*"]
 
 [tool.ruff]
 target-version = "py310"
@@ -129,14 +131,6 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Known unused locals: review and remove these, then drop the entries
-"examples/stabilization/reverse_maneuver.py" = ["F841"]
-"vdsim/ad/runner.py" = ["F841"]
-"vdsim/matlab/analysis.py" = ["F841"]
-"vdsim/planning/planner.py" = ["F841"]
-"vdsim/research/metrics.py" = ["F841"]
-"vdsim/viz3d/cosim.py" = ["F841"]
-"vdsim/viz3d/road_export.py" = ["F841"]
 "run_3d.py" = ["F401"]  # availability probe for the optional carla package
 
 [tool.ruff.lint.isort]

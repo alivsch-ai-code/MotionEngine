@@ -73,6 +73,17 @@ Cubic Hermite interpolation of waypoints with:
 - Projection (Cartesian → Frenet) via Newton refinement
 - Support for closed (looped) reference lines
 
+### Minimal risk maneuver / DDT fallback (`minimal_risk.py`)
+
+Above the Werling planner sits the system-level fallback layer: if the driving task can no
+longer be performed (planner, localization or actuator failure), nominal, shoulder-stop,
+in-lane-stop and hard-stop candidates are hard-filtered (deceleration, shoulder, lateral
+acceleration, collision, MRC reached), costed, and selected by a safety monitor that reports
+whether a feasible MRM exists from the current state. Deterministic scenario runs with fault
+injection live in `vdsim/simulation/fallback_scenarios.py` and drive the web page
+`/app/fallback`. Method, terms, standards, limits and sources:
+[minimal_risk.md](minimal_risk.md).
+
 ## Configuration
 
 Planning parameters are stored in `configs/planning/`:

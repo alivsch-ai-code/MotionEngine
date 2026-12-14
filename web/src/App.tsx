@@ -8,6 +8,7 @@ import { AppShell } from "./layouts/AppShell";
 const Landing = lazy(() => import("./pages/Landing"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Simulate = lazy(() => import("./pages/Simulate"));
+const Fallback = lazy(() => import("./pages/Fallback"));
 const Learn = lazy(() => import("./pages/Learn"));
 const TrajectoryEditor = lazy(() => import("./pages/TrajectoryEditor"));
 const Inspector = lazy(() => import("./pages/Inspector"));
@@ -35,6 +36,7 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="learn" element={<Learn />} />
           <Route path="simulate" element={<Simulate />} />
+          <Route path="fallback" element={<Fallback />} />
           <Route path="trajectory" element={<TrajectoryEditor />} />
           <Route path="assistant" element={<Chat />} />
           <Route path="inspector" element={<Inspector />} />

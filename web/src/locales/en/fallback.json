@@ -1,0 +1,327 @@
+{
+  "candidates": {
+    "chosen": "chosen",
+    "cost": "Cost",
+    "feasible": "Feasible",
+    "hint": "Every candidate must pass all hard filters; only feasible fallbacks compete on cost (risk-dominated: stopping in the live lane is expensive).",
+    "kind": {
+      "hard_shoulder_stop": "Fallback C: shoulder stop, harder",
+      "in_lane_stop": "Fallback B: in-lane stop",
+      "nominal": "Nominal: keep lane, continue",
+      "shoulder_stop": "Fallback A: shoulder stop"
+    },
+    "latAccel": "Max. lateral accel. (filter value)",
+    "name": "Candidate",
+    "no": "no",
+    "none": "—",
+    "reason": {
+      "collision": "collides with a world-model object",
+      "deceleration_above_limit": "deceleration above the 4.0 m/s² limit",
+      "lane_change_incomplete": "lane change cannot complete",
+      "lateral_acceleration_above_limit": "lateral acceleration above the limit",
+      "no_mrc": "does not reach a minimal risk condition",
+      "shoulder_blocked": "shoulder blocked"
+    },
+    "reasons": "Rejection reasons",
+    "stopDistance": "Stop distance",
+    "stopTime": "Stop time",
+    "title": "Candidates: hard filters first, then cost",
+    "yes": "yes",
+    "kindShort": {
+      "nominal": "Nominal",
+      "shoulder_stop": "A · Shoulder stop",
+      "in_lane_stop": "B · In-lane stop",
+      "hard_shoulder_stop": "C · Hard shoulder stop"
+    }
+  },
+  "charts": {
+    "accel": "Longitudinal acceleration a(t)",
+    "latAccel": "Lateral acceleration a_y(t) = v²·κ",
+    "lateral": "Lateral offset y(t)",
+    "speed": "Speed v(t)",
+    "timeAxis": "t [s]"
+  },
+  "deceleration": "MRM deceleration",
+  "decelerationHint": "Requested constant deceleration. The hard filter limit is 4.0 m/s², the UN Regulation No. 157 target value for an MRM.",
+  "egoPosSigma": "Localization uncertainty σ",
+  "egoPosSigmaHint": "Inflates the collision check around the ego vehicle.",
+  "expert": "Expert parameters",
+  "explain": {
+    "arch": {
+      "text": "From SAE Level 3 up, nobody reliably takes over, so sensing, compute, energy, steering and braking must stay fail-operational or at least fail-degraded for the duration of the MRM. Redundant compute paths, separate power supplies and redundant actuation only count if they are independent — two channels sharing a connector, bus or supply are one channel (dependent-failure analysis, ISO 26262). The central open problem: an MRM planner using the same fused object list as the failed nominal planner is not an independent fallback; perception is the common cause between nominal and fallback paths.",
+      "title": "Architecture: residual function and common cause"
+    },
+    "intro": "A fallback path is not a single maneuver but a checked escape option that must exist at all times. The chain is: trigger (fault, ODD boundary, uncertainty) → DDT-fallback decision → minimal risk maneuver (MRM) along a fallback trajectory → minimal risk condition (MRC). Preventive layers (safety envelope, reachability, contingency planning) constrain nominal driving so that this chain stays available; a fail-operational architecture makes sure the residual function needed for the MRM still exists after the fault. This page implements that chain in miniature — every control above maps to one link of it.",
+    "invariant": {
+      "here": "On this page: set the MRM deceleration above 4.0 m/s² (preset “Deceleration above the limit”). Every fallback candidate is rejected, the invariant tile turns red and the monitor emits no trajectory instead of an unchecked one. The invariant is also evaluated without a trigger — try the healthy preset and break the shoulder and the deceleration together.",
+      "text": "The core idea is not “somehow stop when something breaks”, but: the vehicle may only execute trajectories from which — under explicit assumptions about other road users, sensing and residual functionality — a transition to an MRC still exists. If no feasible MRM exists from the current state, the correct reaction is earlier adaptation: slow down, increase headway, do not enter the situation.",
+      "title": "The invariant: only drive where a fallback exists"
+    },
+    "limits": {
+      "l1": "Static objects only; other road users do not react to the MRM (no rear-end risk, no overtaking of the stopped vehicle).",
+      "l2": "Local straight-road frame: one lane, one shoulder, no curvature, intersections or commitment-point geometry.",
+      "l3": "Constant deceleration without jerk ramp; the longitudinal step at the trigger is idealized.",
+      "l4": "Four hand-designed candidates instead of a sampled or optimized candidate set; cost weights are illustrative, not calibrated risk.",
+      "l5": "Health is binary (failed/healthy); gradual degradation, detection delays and false alarms are not modeled. The speed uncertainty σ is carried in the world model but not propagated into the decision.",
+      "l6": "Collision check: ego as a circle inflated by localization σ against oriented rectangles — conservative, but no swept-volume or prediction uncertainty.",
+      "l7": "No claim of compliance with UN R157 or any other standard; the 4.0 m/s² value is a parameter taken from it.",
+      "title": "Limits and simplifications of this simulation"
+    },
+    "methods": {
+      "cbf": {
+        "name": "Safety filter / control barrier functions",
+        "text": "A safe set {h(x) ≥ 0}; a QP minimally corrects the nominal command so the set stays invariant (Ames et al. 2019). Elegant and real-time capable — if the barrier, the dynamics and QP feasibility all hold; perception stays outside."
+      },
+      "colIdea": "Idea, strength, limit",
+      "colMethod": "Method",
+      "contingency": {
+        "name": "Contingency planning",
+        "text": "Shared initial segment that branches per hypothesis about other road users, postponing commitment until uncertainty resolves. Avoids both over-conservatism and naivety — the hypothesis set must cover reality, and learned models carry no guarantee."
+      },
+      "intro": "In production, sampling/optimization plus rule-based safety checks and redundant architecture dominate. Every formal guarantee is conditional — it holds under assumptions about perception, other road users and the dynamics model, which are exactly the parts that cannot be guaranteed.",
+      "mpc": {
+        "name": "Trajectory optimization / MPC",
+        "text": "Optimal control with dynamics model and constraints, re-solved in receding horizon. Smooth and constraint-explicit — but nonconvex, and solver timeout or infeasibility needs its own fallback."
+      },
+      "parallel": {
+        "name": "Parallel planning (nominal + fallback)",
+        "text": "Plan and check fallback trajectories every cycle next to the nominal one; release the nominal plan only if a fallback exists. Instantly available in a fault — but shares the same perception (common cause). This page is a miniature of it."
+      },
+      "reachability": {
+        "name": "Reachability analysis",
+        "text": "Compute reachable sets of ego and others under bounded behavior assumptions; verify online that the nominal trajectory cannot cause an accident and that a fallback exists (Pek et al. 2020). A real guarantee relative to its assumptions — conservative and hard to scale."
+      },
+      "sampling": {
+        "name": "Sampling / lattice (Frenet)",
+        "text": "Sample target states, connect with polynomials, hard-filter, choose by cost. Deterministic runtime, explainable — but discretization can miss the only safe trajectory; no completeness guarantee."
+      },
+      "simplex": {
+        "name": "Safety monitor / runtime assurance (Simplex)",
+        "text": "Complex nominal controller plus simple verified safety controller plus a decision module that switches near the boundary of the certified safe region. Separates performance from safety proof — the monitor must detect independently and in time."
+      },
+      "title": "Methods compared"
+    },
+    "mrcSafe": {
+      "text": "An MRC minimizes risk; it does not eliminate it. A stop in the live lane can exceed the accepted risk threshold and is then not a safe state in the sense of ISO 26262 / ISO/TS 5083. That is exactly why the cost function here punishes the in-lane stop and why UN R157 allows an MRM lane change to a target stopping area when it reduces risk. Block the shoulder above and compare: same stop time, same braking distance — very different residual risk.",
+      "title": "Why an MRC is not a safe state"
+    },
+    "pipeline": {
+      "candidates": {
+        "text": "Nominal continuation plus fallback candidates (shoulder stop, in-lane stop, harder shoulder stop) are generated every cycle, in parallel to nominal planning, so the fallback is available instantly when the fault occurs — no planning timeout in the critical moment.",
+        "title": "3 · Candidate generation"
+      },
+      "filters": {
+        "text": "Candidates must first pass hard filters: deceleration limit (4.0 m/s², the UN R157 MRM target value), shoulder free, lateral-acceleration limit, collision against world-model objects, and — once triggered — actually reaching an MRC. Only then does a risk-dominated cost decide; stopping in the live lane carries a large risk term, which is why the shoulder stop wins whenever it is feasible.",
+        "title": "4 · Hard filters, then cost"
+      },
+      "intro": "The implementation mirrors the architecture of a real stack, reduced to its decision-relevant core:",
+      "monitor": {
+        "text": "An independent decision layer checks the invariant and selects the cheapest feasible fallback. Without a trigger it lets the nominal candidate drive but still reports whether a feasible MRM exists, so behavior can adapt before the invariant is violated. This is the runtime-assurance idea: the safety argument rests on monitor plus fallback, not on the nominal stack.",
+        "title": "5 · Safety monitor"
+      },
+      "sensors": {
+        "text": "Camera (semantics; weak in glare, darkness, dirt), LiDAR (precise 3D geometry; weak in precipitation), radar (range and relative speed, weather-robust; coarse angles), GNSS/IMU/odometry for localization. What counts is diverse redundancy: identical sensors share common-cause failures (weather, contamination, software, supply). The six health flags above stand for this layer.",
+        "title": "1 · Diverse sensors"
+      },
+      "title": "Pipeline: from sensors to trajectory",
+      "trajectory": {
+        "text": "Constant deceleration longitudinally, a quintic polynomial laterally (zero lateral velocity and acceleration at both ends). The measured lateral acceleration v²·κ along the path (0.66 m/s² in the reference case) is slightly higher than the quintic filter value (0.58 m/s²) — the KPI tile shows the measured value, the candidate table the filter value.",
+        "title": "6 · Trajectory"
+      },
+      "world": {
+        "text": "Object list or occupancy grid, multimodal prediction, localization state with covariance. For fallback planning, explicit uncertainties matter more than point estimates: they set safety margins and decide whether a lane change into the unknown is acceptable. Here objects are static rectangles and the localization uncertainty σ inflates the collision check — raise σ in the expert parameters with an object on the shoulder and watch the shoulder candidate fall.",
+        "title": "2 · World model with uncertainties"
+      }
+    },
+    "sources": {
+      "intro": "Selection from the research report behind this page (read 14 Dec 2026 via the web index; norm texts are mostly paywalled, so official scope pages, UNECE originals and peer-reviewed work are cited).",
+      "note": "Preprints are marked as such. The UNECE ADS regulation is cited as a January 2026 draft, not as adopted law.",
+      "title": "Sources"
+    },
+    "standards": {
+      "colName": "Framework",
+      "colRole": "Role for fallback / MRM",
+      "ieee2846": {
+        "name": "IEEE Std 2846-2022",
+        "text": "Minimum assumptions about reasonably foreseeable behavior of other road users for safety-related models. The normative answer to “how badly may the environment behave inside my fallback guarantee?” Perception errors are out of scope; no overall safety is guaranteed."
+      },
+      "intro": "No framework prescribes a planning algorithm. They demand a defined fault reaction ending in an MRC, monitoring, and a traceable argument that residual risk is acceptable. Clause-level quotations are deliberately avoided; the norm texts are mostly paywalled.",
+      "iso21448": {
+        "name": "ISO 21448 (SOTIF)",
+        "text": "Safety of the intended functionality without faults: hazards from specification and performance insufficiencies of sensing, perception and prediction. Asks whether the MRM is safe even when nothing is broken but the scene was misunderstood. Complementary to ISO 26262."
+      },
+      "iso26262": {
+        "name": "ISO 26262",
+        "text": "Functional safety of E/E systems: hazard analysis, ASIL, safe state, fault detection and reaction times, dependent-failure analysis. Explains why a fallback path must be independent; contains no driving-behavior or MRM semantics."
+      },
+      "iso5083": {
+        "name": "ISO/TS 5083:2025",
+        "text": "Guidance for Level 3/4 (successor of ISO/TR 4804, “Safety First for Automated Driving”): safety by design, V&V, post-deployment, including MRC/MRM concepts and the distinction between MRC and safe state."
+      },
+      "iso8800": {
+        "name": "ISO/PAS 8800:2024",
+        "text": "Safety and AI: tailoring of ISO 26262 + ISO 21448 for AI elements — output insufficiencies, assurance argument, data considerations. Relevant as soon as perception or planning is ML-based."
+      },
+      "j3016": {
+        "name": "SAE J3016",
+        "text": "Taxonomy only: defines levels, DDT, ODD, DDT fallback and MRC. Explicitly no specification and no requirements — common language, no proof value."
+      },
+      "r157": {
+        "name": "UN Regulation No. 157 (ALKS)",
+        "text": "The most concrete binding MRM rule (Level 3, motorway): if the driver does not react or a severe fault occurs, execute an MRM minimizing risk; target deceleration ≤ 4.0 m/s², hazard lights, end only at standstill; newer amendments regulate an MRM lane change to a stopping area. The 4.0 m/s² filter on this page comes from here — as a parameter, not a compliance claim."
+      },
+      "title": "Standards and frameworks",
+      "ul4600": {
+        "name": "UL 4600",
+        "text": "Goal-based safety-case standard for autonomous products without human supervision: claim–argument–evidence. States what a fallback argument must cover, not how to compute the trajectory."
+      },
+      "unece": {
+        "name": "UNECE ADS regulation (draft)",
+        "text": "Outcome-oriented requirements plus safety management system, structured safety case, testing credibility and in-service monitoring instead of prescriptive maneuver rules. Basis: draft ECE/TRANS/WP.29/GRVA/2026/3 (January 2026); not to be cited as adopted law."
+      }
+    },
+    "states": {
+      "text": "Nominal → Degraded (reduced speed/ODD, larger margins) → MRM → MRC, with the emergency maneuver as an interrupt at any time. A single failed sensor only degrades this simulation (try the camera switch); planner, localization or actuator failure triggers the MRM. At intersections the commitment point matters: past it, stopping before the conflict zone is no longer possible or safer than clearing it, so the fallback must read “clear the intersection, then stop”. Remote assistance must never be the only fallback — connectivity cannot be guaranteed, so without an answer the vehicle must reach an MRC on its own; remote help is an availability feature, not a safety building block.",
+      "title": "State machine, commitment point, remote assistance"
+    },
+    "terms": {
+      "ddt": {
+        "term": "DDT fallback",
+        "text": "Reaction to a failure relevant to the dynamic driving task (DDT) or to leaving the operational design domain (ODD): the user takes over, or the ADS reaches an MRC (SAE J3016). On this page the fault switches are the trigger; planner, localization and actuator failures start the fallback."
+      },
+      "emergency": {
+        "term": "Emergency maneuver",
+        "text": "Reaction to sudden, immediate collision danger (hard braking, evasive steering) — time-critical and reactive, unlike the planned, multi-stage MRM. In this simulation it would interrupt the MRM at any time; it is not modeled as a candidate."
+      },
+      "mrc": {
+        "term": "Minimal risk condition (MRC)",
+        "text": "The end state: a stable, stopped condition that reduces crash risk when a trip cannot or should not continue (SAE J3016). Here: standstill, preferably on the shoulder."
+      },
+      "mrm": {
+        "term": "Minimal risk maneuver (MRM)",
+        "text": "The maneuver itself: bring the vehicle to an MRC while minimizing risk — brake in lane, change to the shoulder, stop with hazard lights. Operative term in UN Regulation No. 157 and ISO/TS 5083; J3016 does not define it separately. Here: the chosen candidate trajectory."
+      },
+      "path": {
+        "term": "Fallback path / trajectory",
+        "text": "Engineering term (not an SAE term) for the concrete trajectory of the MRM or of a safety-layer substitute plan, planned in advance or continuously alongside the nominal plan."
+      },
+      "title": "Terms"
+    },
+    "title": "Background: fallback paths and minimal risk maneuvers",
+    "try": {
+      "t1": "Reference (80 km/h, planner failure): shoulder stop at 2.8 m/s², standstill 7.9 s after the trigger, 88 m braking distance. Raise the speed to 130 km/h — the speed, not the maneuver, dominates the distance.",
+      "t2": "Blocked shoulder / object on the shoulder: the shoulder candidates are rejected (filter reasons in the table) and the vehicle stops in lane — same physics, higher residual risk (MRC ≠ safe state).",
+      "t3": "Deceleration above the limit: no feasible fallback, invariant violated, no trajectory emitted. Lower the deceleration until the invariant holds again — that boundary is the adaptation the system owed earlier.",
+      "t4": "Sensor degradation vs. localization failure: one failed sensor only degrades; losing localization triggers the MRM and its σ inflates the collision check.",
+      "t5": "Healthy system: no trigger, nominal driving — but the monitor still evaluates the invariant. Break things until it flips without a trigger.",
+      "title": "Try it: presets as experiments"
+    },
+    "validation": {
+      "text": "Kalra & Paddock (RAND, 2016) showed that hundreds of millions to hundreds of billions of test miles would be needed to demonstrate fatality or injury rates statistically — driving alone cannot prove safety. The accepted answer is multi-pillar: scenario-based simulation with parameter sweeps and adversarial search, track tests, field tests with safety drivers, formal methods for partial arguments, a safety case as the bracket (UL 4600, UNECE ADS), and in-service monitoring feeding back into development. For fallback specifically, fault-injection scenarios at the worst moments — sensor or actuator loss mid-lane-change or mid-intersection — matter more than nominal scenarios. This page is one such fault-injection tool at toy scale: deterministic, reproducible (run id), exportable.",
+      "title": "Validation: why kilometres do not suffice"
+    }
+  },
+  "fault": {
+    "actuators": "Actuators failed",
+    "camera": "Camera failed",
+    "lidar": "LiDAR failed",
+    "localization": "Localization failed",
+    "planner": "Planner failed",
+    "radar": "Radar failed"
+  },
+  "faults": "Fault injection",
+  "faultsHint": "On means failed. Planner, localization or actuator failure triggers the DDT fallback; a single failed sensor only degrades the system.",
+  "kpi": {
+    "brakingDistance": "Braking distance",
+    "chosen": "Chosen candidate",
+    "invariant": "Fallback invariant",
+    "maxDecel": "Max. deceleration",
+    "maxLat": "Max. lateral accel. v²·κ (measured)",
+    "no": "violated",
+    "stopTime": "Time to standstill (from trigger)",
+    "yes": "satisfied"
+  },
+  "laneChangeTime": "Lane-change duration",
+  "laneChangeTimeHint": "Duration of the quintic lateral shift to the shoulder.",
+  "maxLateral": "Max. lateral acceleration (filter)",
+  "maxLateralHint": "Hard filter for the lane change, measured as v²·κ along the trajectory.",
+  "modified": "modified",
+  "offline": {
+    "retry": "Retry",
+    "startHint": "Backend (from the repository root): motion-engine-api --port 8000 — or, for web development, npm run dev in web/ with the API on port 8000.",
+    "text": "This page runs real scenarios on the backend; without the API there is nothing honest to show, so no substitute data is displayed. Start the backend, then retry.",
+    "title": "The MotionEngine API cannot be reached"
+  },
+  "player": {
+    "pause": "Pause",
+    "play": "Play",
+    "restart": "Restart",
+    "speed": "Playback speed",
+    "state": "State",
+    "time": "Time",
+    "values": "t = {{t}} s · v = {{v}} km/h · x = {{x}} m · y = {{y}} m"
+  },
+  "preset": "Scenario preset",
+  "presetHint": "Presets come from the API. Changing any control re-runs the scenario live with your overrides.",
+  "resetPreset": "Reset to preset values",
+  "runId": "Run {{id}}",
+  "running": "Running…",
+  "samples": {
+    "a": "a [m/s²]",
+    "ay": "a_y [m/s²]",
+    "csv": "Download CSV",
+    "hint": "The full sampled trajectory (dt from the scenario) is in the downloads.",
+    "json": "Download JSON",
+    "state": "State",
+    "t": "t [s]",
+    "title": "Trajectory samples (every second)",
+    "v": "v [km/h]",
+    "x": "x [m]",
+    "y": "y [m]"
+  },
+  "setup": "Scenario and fault injection",
+  "shoulderFree": "Shoulder free",
+  "shoulderHint": "Off: the shoulder is blocked, so shoulder-stop candidates are rejected.",
+  "speed": "Speed",
+  "speedHint": "Ego speed when the fault occurs.",
+  "state": {
+    "degraded": "Degraded",
+    "mrc": "MRC",
+    "mrm": "MRM",
+    "nominal": "Nominal"
+  },
+  "status": {
+    "chosen": "Chosen: {{name}}",
+    "chosenNone": "No candidate chosen — the monitor refuses to emit an unchecked trajectory. The behavior would have had to adapt earlier (slow down, keep more distance, avoid the situation).",
+    "degraded": "Degraded (sensor loss)",
+    "invariantOk": "Invariant satisfied: a feasible MRM exists",
+    "invariantViolated": "Invariant violated: no feasible MRM",
+    "noTrigger": "No trigger — nominal driving",
+    "trigger": "DDT fallback triggered"
+  },
+  "subtitle": "What happens when the planner, localization or actuators fail? Inject faults, watch the safety monitor pick a minimal risk maneuver (MRM) from checked candidates, and see whether a fallback exists at all.",
+  "timeline": {
+    "hint": "Nominal → Degraded → MRM → MRC. The marker follows the playback time.",
+    "title": "State timeline"
+  },
+  "title": "Fallback / Minimal risk",
+  "triggerHint": "Seconds of nominal driving before the injected faults apply.",
+  "triggerReason": {
+    "actuators_failed": "actuators failed",
+    "localization_failed": "localization failed",
+    "planner_failed": "planner failed"
+  },
+  "triggerTime": "Trigger time",
+  "view": {
+    "chosenPath": "Chosen trajectory",
+    "feasiblePath": "Feasible, not chosen",
+    "hint": "Lane and shoulder (right, negative y), world-model objects, the chosen trajectory and the other candidates reconstructed from their parameters (constant deceleration, quintic lateral shift).",
+    "lane": "Lane",
+    "object": "Object",
+    "rejectedPath": "Rejected candidate",
+    "shoulder": "Shoulder",
+    "shoulderBlocked": "Shoulder (blocked)",
+    "title": "Top view",
+    "triggerPoint": "Trigger"
+  }
+}

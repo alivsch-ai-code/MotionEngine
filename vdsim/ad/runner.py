@@ -290,7 +290,6 @@ def run_scenario(scenario, stack=None, seed=None, duration=None, scenario_params
     wall0 = time.perf_counter()
     stop_reason = "Simulationsdauer erreicht"
     ex.reset()
-    n_total = max(int(t_end / g.base_dt), 1)
     k = 0
     try:
         while ex.t < t_end - 1e-9:

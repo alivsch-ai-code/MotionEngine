@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Candidate paths from the backend**: every candidate in a minimal-risk scenario run now carries its sampled
+  path (`candidates[].path`: `t, x, y` in the world frame, decimated to ~200 points, additive and
+  backward-compatible); the fallback page draws it as delivered instead of reconstructing the maneuver model
+  client-side. The dashboard quick actions link to the fallback simulation.
+- **Fallback / Minimal risk page** (web app, `/app/fallback`, English and German): interactive
+  fault injection against the minimal-risk scenario backend — preset picker, speed/deceleration/
+  trigger-time sliders, shoulder switch and planner/localization/actuator/camera/LiDAR/radar fault
+  switches re-run the scenario live. Animated top view (lane, shoulder, world-model objects, chosen
+  and rejected candidates), KPI tiles, state timeline (Nominal/Degraded/MRM/MRC), candidate table
+  with hard-filter rejection reasons, v(t)/a(t)/y(t)/a_y(t) charts, per-second samples and CSV/JSON
+  download. A background section explains DDT fallback, MRM/MRC, the fallback invariant, the
+  sensor-to-trajectory pipeline, standards (SAE J3016, UN R157, ISO 26262/21448, ISO/PAS 8800,
+  ISO/TS 5083, UL 4600, IEEE 2846, UNECE ADS draft), method comparison, multi-pillar validation,
+  the simulation's limits and its sources. Without a reachable API the page shows a start hint
+  instead of substitute data.
+- **Minimal-risk scenario backend** (`vdsim.simulation.fallback_scenarios`,
+  `examples/planning/minimal_risk_scenarios.py`): nine deterministic scenario presets
+  (reference highway 80 km/h, blocked shoulder, excessive deceleration, 130 km/h, object on
+  the shoulder, planner/localization failure, sensor degradation, healthy system) with
+  fault injection via health flags, world-model objects and uncertainties, validated
+  parameter overrides, state timeline (Nominal/Degraded/MRM/MRC), metrics, sampled
+  trajectory and CSV/JSON export. REST: `GET /minimal-risk/scenarios` and
+  `POST /minimal-risk/scenarios/run` (preset or custom parameters); `POST /minimal-risk`
+  is unchanged. Method: `docs/planning/minimal_risk.md`.
+
 - **Minimal risk maneuver** (`vdsim.planning.minimal_risk`, `examples/planning/minimal_risk.py`,
   `python -m vdsim.planning.minimal_risk`): the system-level fallback layer above the Werling planner.
   Health flags (planner/localization/actuators) trigger the DDT fallback; nominal, shoulder-stop,
@@ -102,6 +127,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- README and `docs/planning/minimal_risk.md` document the fallback simulation environment (start commands,
+  architecture, terms, invariant, standards, limits, sources); the README endpoint list and project structure
+  were brought up to date.
+- `lane_change` (the original lane-change latency study) is now part of the installed package
+  (`lane_change*` in the setuptools package discovery, copied in the Docker build), so
+  `run_lane_change.py` and its regression test also work outside the source tree.
 - README rewritten: product overview, web app screenshots, features, measured performance, comparison, citation.
 - Trajectory inspector: international axle symbols (f/r, understeer gradient K) instead of v/h and EG; English source
   references (Theorem, Table).
@@ -116,6 +147,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Vite dev-server proxy now forwards every REST prefix (`/park`, `/control`, `/workbench`, `/matlab`,
+  `/knowledge`, `/chat` were missing, so those pages only worked in the built app, not under `npm run dev`).
+- Removed the unused locals behind the seven `F841` per-file ignores in `pyproject.toml` and dropped the
+  ignores; Ruff stays green without them.
 - Planner: from a singular Frenet start state (vehicle sliding toward the center of curvature of the reference line,
   or across the lane) it emitted fallback trajectories with speeds of several hundred m/s. It now plans a straight
   emergency stop and starts again from the measured state.
