@@ -3,11 +3,13 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 
 import deApp from "./locales/de/app.json";
+import deFallback from "./locales/de/fallback.json";
 import deCommon from "./locales/de/common.json";
 import deDomain from "./locales/de/domain.json";
 import deInspector from "./locales/de/inspector.json";
 import deLanding from "./locales/de/landing.json";
 import enApp from "./locales/en/app.json";
+import enFallback from "./locales/en/fallback.json";
 import enCommon from "./locales/en/common.json";
 import enDomain from "./locales/en/domain.json";
 import enInspector from "./locales/en/inspector.json";
@@ -17,12 +19,12 @@ export const LANGUAGES = [
   { code: "en", label: "English" },
   { code: "de", label: "Deutsch" },
 ] as const;
-export const NAMESPACES = ["common", "app", "domain", "inspector", "landing"] as const;
+export const NAMESPACES = ["common", "app", "domain", "inspector", "landing", "fallback"] as const;
 export const LANGUAGE_STORAGE_KEY = "me.lang";
 
 export const resources = {
-  en: { common: enCommon, app: enApp, domain: enDomain, inspector: enInspector, landing: enLanding },
-  de: { common: deCommon, app: deApp, domain: deDomain, inspector: deInspector, landing: deLanding },
+  en: { common: enCommon, app: enApp, domain: enDomain, inspector: enInspector, landing: enLanding, fallback: enFallback },
+  de: { common: deCommon, app: deApp, domain: deDomain, inspector: deInspector, landing: deLanding, fallback: deFallback },
 } as const;
 
 // Detection: a language the user picked in the header (localStorage) wins; without one the

@@ -5,7 +5,10 @@ declare const process: { env: Record<string, string | undefined> };
 
 // REST endpoints of vdsim.service; the dev server forwards them to the API (default http://127.0.0.1:8000)
 const API = process.env.MOTIONENGINE_API ?? "http://127.0.0.1:8000";
+// every route prefix of vdsim.service (app.py, control.py, workbench.py) must be listed here,
+// otherwise the page that calls it works in the built app but not under `npm run dev`
 const apiPaths = ["/health", "/metrics", "/vehicle", "/trajectory", "/simulate", "/plan", "/predict", "/models",
+  "/park", "/minimal-risk", "/control", "/workbench", "/matlab", "/knowledge", "/chat",
   "/openapi.json", "/docs", "/redoc"];
 
 export default defineConfig({

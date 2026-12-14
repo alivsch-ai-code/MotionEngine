@@ -315,7 +315,6 @@ class WerlingPlanner(TrajectoryPlannerBase):
            note="Reinitialisierung: Position, Richtung, Geschwindigkeit prädiziert; Krümmung, Beschleunigung von der "
                 "aktuellen Solltrajektorie (stoßfrei)")
     def _start_state(self, t, t_s, ego, behavior, status, direction):
-        p = self.params
         old = self.plan
         reasons = self._reinit_reasons(t, ego, behavior, status, direction)
         reinit = bool(reasons)

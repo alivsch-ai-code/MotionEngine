@@ -325,6 +325,60 @@ class MinimalRiskRequest(_Strict):
     lane_width: float = Field(3.6, gt=0.0, le=6.0, description="lateral shift to the shoulder, m")
 
 
+class FaultInjectionModel(_Strict):
+    """Injected subsystem faults; True = healthy (see vdsim.simulation.fallback_scenarios)."""
+
+    camera: bool = True
+    lidar: bool = True
+    radar: bool = True
+    localization_ok: bool = True
+    planner_ok: bool = True
+    actuators_ok: bool = True
+
+
+class ScenarioObjectModel(_Strict):
+    """Static world-model object, world frame (ISO 8855, SI units)."""
+
+    id: int = 1
+    type: str = Field("static", max_length=32)
+    x: float = Field(0.0, ge=-1000.0, le=1000.0, description="m")
+    y: float = Field(0.0, ge=-100.0, le=100.0, description="m, left positive")
+    psi: float = Field(0.0, ge=-3.2, le=3.2, description="rad")
+    length: float = Field(4.5, gt=0.0, le=30.0, description="m")
+    width: float = Field(1.8, gt=0.0, le=10.0, description="m")
+
+
+class MinimalRiskScenarioRunRequest(_Strict):
+    """Run a minimal-risk scenario preset, optionally with parameter overrides.
+
+    ``preset`` names an entry of GET /minimal-risk/scenarios, or ``custom`` for the
+    reference parameters. Every other field is optional; given fields override the preset.
+    """
+
+    preset: str = Field("reference_highway_80", max_length=64,
+                        description="preset id from GET /minimal-risk/scenarios, or 'custom'")
+    speed_kmh: float | None = Field(None, ge=0.0, le=200.0, description="ego speed, km/h")
+    deceleration: float | None = Field(None, gt=0.0, le=10.0,
+                                       description="MRM deceleration magnitude, m/s^2")
+    max_deceleration: float | None = Field(None, gt=0.0, le=10.0,
+                                           description="hard limit, m/s^2 (UN R157 target value)")
+    lane_width: float | None = Field(None, gt=0.0, le=6.0,
+                                     description="lateral shift to the shoulder, m")
+    shoulder_free: bool | None = Field(None, description="shoulder available for the stop")
+    shoulder_side: int | None = Field(None, ge=-1, le=1, description="-1: right, +1: left")
+    lane_change_time: float | None = Field(None, gt=0.0, le=20.0, description="s")
+    max_lateral_acceleration: float | None = Field(None, gt=0.0, le=5.0, description="m/s^2")
+    dt: float | None = Field(None, ge=0.01, le=1.0, description="sample period, s")
+    trigger_time_s: float | None = Field(None, ge=0.0, le=30.0,
+                                         description="s of nominal driving before faults apply")
+    faults: FaultInjectionModel | None = Field(None, description="fault injection (health flags)")
+    objects: list[ScenarioObjectModel] | None = Field(None, max_length=32,
+                                                      description="static world-model objects")
+    ego_pos_sigma: float | None = Field(None, ge=0.0, le=5.0,
+                                        description="localization uncertainty, m")
+    ego_speed_sigma: float | None = Field(None, ge=0.0, le=5.0, description="speed uncertainty, m/s")
+
+
 # ----------------------------------------------------------------------------- chat
 class ChatRequest(_Strict):
     message: str = Field(min_length=1, max_length=4000)

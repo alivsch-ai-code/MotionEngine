@@ -10,6 +10,7 @@
       "control": { "title": "Compare controllers", "text": "Pure Pursuit, Stanley, LQR, MPC and Werling on the same path, with each control law explained." },
       "workbench": { "title": "Run the whole stack", "text": "Perception to actuators on 14 scenarios, from ideal to realistic conditions." },
       "simulate": { "title": "Run a simulation", "text": "ISO maneuvers with single-track, double-track or multibody models." },
+      "fallback": { "title": "Try the fallback simulation", "text": "Inject planner, localization or sensor faults and watch the minimal risk maneuver reach the shoulder." },
       "inspector": { "title": "Inspect a trajectory", "text": "Follow one planning cycle step by step, with formulas and numbers." },
       "models": { "title": "Train a neural model", "text": "Learn the vehicle dynamics from a physics model and validate it." },
       "vehicles": { "title": "Explore vehicles", "text": "Parameters, understeer gradient and yaw response of each preset." }

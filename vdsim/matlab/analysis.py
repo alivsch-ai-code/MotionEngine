@@ -510,7 +510,7 @@ class _Analyzer:
                         differentiators.append({"state": sorted(prev)[0], "signal": sorted(cur)[0], "line": s.line,
                                                 "expression": to_matlab(n)})
         integ_states = {i["state"] for i in integrators}
-        feedback, feedforward, other = [], [], []
+        feedback, feedforward = [], []
         for s in assigns:
             name = ", ".join(filter(None, (_target_name(t) for t in s.targets)))
             if name in errors:

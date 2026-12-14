@@ -157,20 +157,18 @@ def _add_lanes_section(road, lane):
     ET.SubElement(center_el, "lane", id="0", type="none", level="false")
     right = ET.SubElement(ls, "right")
     rl = ET.SubElement(right, "lane", id="-1", type="driving", level="false")
-    w = ET.SubElement(rl, "width", sOffset="0", a=f"{lane.width:.2f}", b="0", c="0", d="0")
+    ET.SubElement(rl, "width", sOffset="0", a=f"{lane.width:.2f}", b="0", c="0", d="0")
     rm_type = "broken" if lane.marking_right == "dashed" else "solid" if lane.marking_right == "solid" else "none"
     ET.SubElement(rl, "roadMark", sOffset="0", type=rm_type, weight="standard", color="white", width="0.12")
 
 
 def _add_signals(root, traffic_lights, lanes):
     for tl_id, tl in traffic_lights.items():
-        x = getattr(tl, "x", 0.0)
-        y = getattr(tl, "y", 0.0)
         for road in root.findall("road"):
             signals = road.find("signals")
             if signals is None:
                 signals = ET.SubElement(road, "signals")
-            sig = ET.SubElement(signals, "signal", s="0", t="0", id=str(tl_id),
+            ET.SubElement(signals, "signal", s="0", t="0", id=str(tl_id),
                                 name=str(tl_id), dynamic="yes", orientation="+",
                                 country="DE", type="1.000.001")
 

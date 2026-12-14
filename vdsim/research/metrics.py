@@ -177,7 +177,7 @@ def post_encroachment_time(result, dt=0.2):
     L, W, off = _ego_geometry(result)
     step = max(int(round(dt / max(t[1] - t[0], 1e-6))), 1)
     ti = t[::step]
-    ex, ey, epsi = _sig(result, "ego_x")[::step], _sig(result, "ego_y")[::step], _sig(result, "ego_psi")[::step]
+    ex, ey = _sig(result, "ego_x")[::step], _sig(result, "ego_y")[::step]
     pet = np.inf
     for rec in result.objects.values():
         ot = np.asarray(rec["t"], dtype=float)

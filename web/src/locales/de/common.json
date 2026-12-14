@@ -35,6 +35,7 @@
     "dashboard": "Dashboard",
     "assistant": "Assistent",
     "simulate": "Simulation",
+    "fallback": "Fallback / Minimal Risk",
     "inspector": "Trajektorien-Inspektor",
     "parking": "Parken", "learn": "Lernen", "control": "Regler-Labor", "trajectory": "Trajektorien-Editor", "workbench": "Workbench", "research": "Forschung", "architecture": "Architektur", "matlab": "MATLAB", "knowledge": "Wissen",
     "predict": "Prädiktion",

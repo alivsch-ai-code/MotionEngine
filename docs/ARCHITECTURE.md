@@ -362,7 +362,7 @@ MotionEngine/
 ├── run_gui.py                 Desktop application
 ├── run_scenario.py            CLI: scenarios, KPIs, reports
 ├── run_lane_change.py         Lane change latency study (original project)
-├── lane_change/               Study module; uses platform components
+├── lane_change/               Lane-change latency study; uses platform components, ships with the package
 ├── configs/
 │   ├── vehicles/              Vehicle presets (JSON)
 │   ├── scenarios/             Scenario library (JSON)
