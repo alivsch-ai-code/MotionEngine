@@ -147,7 +147,7 @@ for kpi in evaluate(result):
 | Area | What you get |
 |---|---|
 | **Parking** | Hybrid A* with Reeds-Shepp curves and multi-maneuver way out of tight spots, for front, rear-only and four-wheel steering; closed loop with traction limits per drive layout ([docs/planning/parking.md](docs/planning/parking.md)) |
-| **Trajectory planning** | Werling planner in Frenet coordinates (quintic/quartic polynomials, jerk-optimal costs, lazy selection, time-consistent replanning, low-speed d(s) mode), circle-cover collision checking, behavior layer, object prediction |
+| **Trajectory planning** | Werling planner in Frenet coordinates (quintic/quartic polynomials, jerk-optimal costs, lazy selection, time-consistent replanning, low-speed d(s) mode), circle-cover collision checking, behavior layer, object prediction; minimal risk maneuver layer for the DDT fallback (shoulder/in-lane stop candidates, hard filters, safety monitor) ([docs/planning/minimal_risk.md](docs/planning/minimal_risk.md)) |
 | **Vehicle dynamics** | kinematic, linear and nonlinear bicycle, double track (12 states), multibody (24 states); linear, Pacejka MF and brush tires; ICE and electric powertrain, gearbox, brakes with EBD |
 | **Control** | Stanley, Pure Pursuit, MPC, bi-level stabilization; ACC, AEB, lane keeping; ABS, TCS, ESP, torque vectoring, active suspension; actuator latency chains |
 | **Automated driving** | full stack from scenario to actuators, 14 AD scenarios with missions and success criteria (overtaking, merging, cut-in, intersections, roundabout, evasion, parking) |
