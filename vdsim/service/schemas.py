@@ -314,6 +314,17 @@ class ParkRequest(_Strict):
     max_points: int = Field(1500, ge=50, le=20000)
 
 
+class MinimalRiskRequest(_Strict):
+    speed_kmh: float = Field(80.0, ge=0.0, le=200.0, description="ego speed, km/h")
+    deceleration: float = Field(2.8, gt=0.0, le=10.0, description="MRM deceleration magnitude, m/s^2")
+    shoulder_free: bool = Field(True, description="shoulder available for the stop")
+    trigger: bool = Field(True, description="DDT fallback triggered (planner failure); "
+                                             "False only checks the fallback invariant")
+    max_deceleration: float = Field(4.0, gt=0.0, le=10.0,
+                                    description="hard limit, m/s^2 (UN R157 MRM target value)")
+    lane_width: float = Field(3.6, gt=0.0, le=6.0, description="lateral shift to the shoulder, m")
+
+
 # ----------------------------------------------------------------------------- chat
 class ChatRequest(_Strict):
     message: str = Field(min_length=1, max_length=4000)
