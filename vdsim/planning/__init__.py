@@ -14,6 +14,7 @@
     analysis      continuous solution (3.12), (3.13), lock-in (3.14), sampling horizon
     planner       trajectory_planner/werling
     baselines     trajectory_planner/frenet_naive, trajectory_planner/sequential
+    minimal_risk  system-level fallback: minimal risk maneuver to a minimal risk condition
     config        configs/planning/*.json
 
 Importing the package registers all components.
@@ -35,6 +36,18 @@ from .config import available_configs, create_planner, load_planner_config
 from .constraints import Constraint, ConstraintResult, ConstraintSettings
 from .cost import CostModel, CostSettings, CostTerm
 from .kinematics import EgoGeometry, convert_reference, taylor_prediction
+from .minimal_risk import (
+    CandidateEvaluation,
+    CandidateKind,
+    HealthStatus,
+    MinimalRiskCandidate,
+    MinimalRiskDecision,
+    MinimalRiskParams,
+    MinimalRiskWorldModel,
+    NoFeasibleFallbackError,
+    SafetyMonitor,
+    plan_minimal_risk,
+)
 from .plan import TrajectoryPlan
 from .planner import WerlingPlanner, WerlingPlannerParams
 from .polynomials import PolynomialSet, jerk_integral, quartic_coefficients, quintic_coefficients
@@ -45,4 +58,7 @@ __all__ = ["WerlingPlanner", "WerlingPlannerParams", "FrenetNaivePlanner", "Sequ
            "CircleCollisionChecker", "CollisionResult", "CollisionSettings", "TrajectoryBatch", "CandidateEvaluator",
            "PlanningContext", "EgoGeometry", "convert_reference", "taylor_prediction", "continuous_solution",
            "transversality_residual", "optimal_end_time", "lock_in_distance", "lock_in_check",
-           "estimate_sampling_horizon", "create_planner", "load_planner_config", "available_configs"]
+           "estimate_sampling_horizon", "create_planner", "load_planner_config", "available_configs",
+           "HealthStatus", "MinimalRiskWorldModel", "MinimalRiskParams", "MinimalRiskCandidate",
+           "CandidateKind", "CandidateEvaluation", "MinimalRiskDecision", "SafetyMonitor",
+           "plan_minimal_risk", "NoFeasibleFallbackError"]

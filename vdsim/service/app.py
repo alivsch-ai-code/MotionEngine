@@ -48,6 +48,7 @@ from .schemas import (
     ExplainResponse,
     HealthResponse,
     KPIModel,
+    MinimalRiskRequest,
     ParameterInfo,
     ParkRequest,
     PlanCycle,
@@ -840,6 +841,32 @@ def create_app(api_key=None, max_concurrency=None, max_sim_time=None, max_wall_t
                                 "e_lat": _list(d.e_lat[idx]), "segment": [int(v) for v in d.segment[idx]],
                                 "traction_limited": [bool(v) for v in d.traction_limited[idx]],
                                 "kpis": {k: _finite(v) for k, v in d.kpis.items()}}
+        return result
+
+    @app.post("/minimal-risk", tags=["planning"], dependencies=secured,
+              summary="Minimal risk maneuver (DDT fallback): candidates, hard filters, safety monitor, trajectory")
+    def minimal_risk(req: MinimalRiskRequest):
+        from ..planning.minimal_risk import (
+            HealthStatus,
+            MinimalRiskParams,
+            MinimalRiskWorldModel,
+            plan_minimal_risk,
+        )
+
+        world = MinimalRiskWorldModel(
+            ego_speed_mps=req.speed_kmh / 3.6, shoulder_free=req.shoulder_free,
+            health=HealthStatus(planner_ok=not req.trigger))
+        params = MinimalRiskParams(deceleration=req.deceleration,
+                                   max_deceleration=req.max_deceleration,
+                                   lane_width=req.lane_width)
+        decision = plan_minimal_risk(world, params)
+        result = decision.to_dict()
+        if decision.trajectory is not None:
+            traj = decision.trajectory
+            result["trajectory"] = {name: _list(getattr(traj, name))
+                                    for name in ("t", "x", "y", "theta", "kappa", "v", "a", "s", "d")}
+        else:
+            result["trajectory"] = None
         return result
 
     # ------------------------------------------------------------------------- development environment

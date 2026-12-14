@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Minimal risk maneuver** (`vdsim.planning.minimal_risk`, `examples/planning/minimal_risk.py`,
+  `python -m vdsim.planning.minimal_risk`): the system-level fallback layer above the Werling planner.
+  Health flags (planner/localization/actuators) trigger the DDT fallback; nominal, shoulder-stop,
+  in-lane-stop and hard-stop candidates are checked against hard filters (deceleration limit
+  4.0 m/s², the UN Regulation No. 157 MRM target value; shoulder free; lateral-acceleration limit;
+  collision against world-model objects; a minimal risk condition must be reached) and a
+  risk-dominated cost. The safety monitor reports whether a feasible MRM exists from the current
+  state instead of emitting an unchecked trajectory. Speed and deceleration are parameters
+  (reference: 80 km/h at 2.8 m/s² stops on the shoulder after 7.9 s and 88 m). Method and limits:
+  `docs/planning/minimal_risk.md`.
 - **Learned planner, more ways to learn:** approach selectable (`regression`, `classification` over the teacher's
   grid, `dagger` with the learner driving and the teacher labeling), training situations configurable (speed range,
   objects, curves, lane changes), and your own planner model connectable as ONNX or HTTP
