@@ -10,6 +10,7 @@
       "control": { "title": "Regler vergleichen", "text": "Pure Pursuit, Stanley, LQR, MPC und Werling auf derselben Bahn, jedes Regelgesetz erklärt." },
       "workbench": { "title": "Den ganzen Stack fahren", "text": "Von der Wahrnehmung bis zu den Aktoren auf 14 Szenarien, von idealen bis realistischen Bedingungen." },
       "simulate": { "title": "Simulation starten", "text": "ISO-Manöver mit Einspur-, Zweispur- oder Mehrkörpermodell." },
+      "fallback": { "title": "Fallback-Simulation ausprobieren", "text": "Planer-, Lokalisierungs- oder Sensorfehler einspeisen und zusehen, wie das Minimal Risk Maneuver den Standstreifen erreicht." },
       "inspector": { "title": "Trajektorie untersuchen", "text": "Einen Planungszyklus Schritt für Schritt verfolgen, mit Formeln und Zahlen." },
       "models": { "title": "Neuronales Modell trainieren", "text": "Fahrdynamik aus einem Physikmodell lernen und validieren." },
       "vehicles": { "title": "Fahrzeuge erkunden", "text": "Parameter, Eigenlenkgradient und Gierverhalten jedes Presets." }

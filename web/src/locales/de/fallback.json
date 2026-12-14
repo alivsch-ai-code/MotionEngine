@@ -1,0 +1,327 @@
+{
+  "candidates": {
+    "chosen": "gewählt",
+    "cost": "Kosten",
+    "feasible": "Zulässig",
+    "hint": "Jeder Kandidat muss alle harten Filter bestehen; nur zulässige Fallbacks konkurrieren über die Kosten (risikodominiert: Anhalten in der Fahrspur ist teuer).",
+    "kind": {
+      "hard_shoulder_stop": "Fallback C: Standstreifen-Halt, härter",
+      "in_lane_stop": "Fallback B: Halt in der Spur",
+      "nominal": "Nominal: Spur halten, weiterfahren",
+      "shoulder_stop": "Fallback A: Halt auf dem Standstreifen"
+    },
+    "latAccel": "Max. Querbeschleunigung (Filterwert)",
+    "name": "Kandidat",
+    "no": "nein",
+    "none": "—",
+    "reason": {
+      "collision": "kollidiert mit einem Objekt des Weltmodells",
+      "deceleration_above_limit": "Verzögerung über dem Grenzwert von 4,0 m/s²",
+      "lane_change_incomplete": "Spurwechsel kann nicht abgeschlossen werden",
+      "lateral_acceleration_above_limit": "Querbeschleunigung über dem Grenzwert",
+      "no_mrc": "erreicht keine Minimal Risk Condition",
+      "shoulder_blocked": "Standstreifen blockiert"
+    },
+    "reasons": "Verwerfungsgründe",
+    "stopDistance": "Stop-Weg",
+    "stopTime": "Stop-Zeit",
+    "title": "Kandidaten: erst harte Filter, dann Kosten",
+    "yes": "ja",
+    "kindShort": {
+      "nominal": "Nominal",
+      "shoulder_stop": "A · Standstreifen-Halt",
+      "in_lane_stop": "B · Halt in der Spur",
+      "hard_shoulder_stop": "C · Harter Standstreifen-Halt"
+    }
+  },
+  "charts": {
+    "accel": "Längsbeschleunigung a(t)",
+    "latAccel": "Querbeschleunigung a_y(t) = v²·κ",
+    "lateral": "Querversatz y(t)",
+    "speed": "Geschwindigkeit v(t)",
+    "timeAxis": "t [s]"
+  },
+  "deceleration": "MRM-Verzögerung",
+  "decelerationHint": "Geforderte konstante Verzögerung. Harter Filtergrenzwert: 4,0 m/s², der Zielwert der UN-Regelung Nr. 157 für ein MRM.",
+  "egoPosSigma": "Lokalisierungsunsicherheit σ",
+  "egoPosSigmaHint": "Bläht die Kollisionsprüfung um das Ego-Fahrzeug auf.",
+  "expert": "Expertenparameter",
+  "explain": {
+    "arch": {
+      "text": "Ab SAE Level 3 übernimmt niemand zuverlässig, also müssen Sensorik, Compute, Energie, Lenkung und Bremse für die Dauer des MRM fail-operational oder mindestens fail-degraded bleiben. Redundante Compute-Pfade, getrennte Versorgung und redundante Aktorik zählen nur bei Unabhängigkeit — zwei Kanäle mit gemeinsamem Stecker, Bus oder Netzteil sind ein Kanal (Dependent Failure Analysis, ISO 26262). Das zentrale offene Problem: Ein MRM-Planer, der dieselbe fusionierte Objektliste nutzt wie der ausgefallene Nominalplaner, ist kein unabhängiger Fallback; die Perzeption ist der Common Cause zwischen Nominal- und Fallback-Pfad.",
+      "title": "Architektur: Restfunktion und Common Cause"
+    },
+    "intro": "Ein Fallback Path ist kein einzelnes Manöver, sondern eine jederzeit verfügbare, geprüfte Ausweichoption. Die Kette lautet: Auslöser (Fehler, ODD-Grenze, Unsicherheit) → DDT-Fallback-Entscheidung → Minimal Risk Maneuver (MRM) entlang einer Fallback-Trajektorie → Minimal Risk Condition (MRC). Präventive Schichten (Safety Envelope, Reachability, Contingency Planning) beschränken schon die Nominalfahrt so, dass diese Kette verfügbar bleibt; eine fail-operational Architektur stellt sicher, dass die für das MRM nötige Restfunktion nach dem Fehler noch existiert. Diese Seite implementiert die Kette im Kleinen — jeder Regler oben gehört zu einem ihrer Glieder.",
+    "invariant": {
+      "here": "Auf dieser Seite: MRM-Verzögerung über 4,0 m/s² stellen (Preset „Zu harte Verzögerung“). Alle Fallback-Kandidaten werden verworfen, die Invarianten-Kachel wird rot und der Monitor gibt keine Trajektorie aus statt einer ungeprüften. Die Invariante wird auch ohne Trigger bewertet — gesundes Preset wählen und Standstreifen plus Verzögerung gemeinsam kaputt machen.",
+      "text": "Der Kern ist nicht „im Fehlerfall irgendwie anhalten“, sondern: Das Fahrzeug darf nur Trajektorien ausführen, von denen aus — unter expliziten Annahmen über andere Verkehrsteilnehmer, Sensorik und Restfunktionalität — noch ein Übergang in eine MRC existiert. Existiert aus dem aktuellen Zustand kein zulässiges MRM, ist die richtige Reaktion die frühere Anpassung: langsamer fahren, mehr Abstand halten, die Situation gar nicht erst eingehen.",
+      "title": "Die Invariante: nur fahren, wenn ein Fallback existiert"
+    },
+    "limits": {
+      "l1": "Nur statische Objekte; andere Verkehrsteilnehmer reagieren nicht auf das MRM (keine Auffahrgefahr, kein Überholen des stehenden Fahrzeugs).",
+      "l2": "Lokaler Geradeaus-Frame: eine Spur, ein Standstreifen, keine Kurven, Kreuzungen oder Commitment-Point-Geometrie.",
+      "l3": "Konstante Verzögerung ohne Ruckrampe; der Längs-Sprung am Trigger ist idealisiert.",
+      "l4": "Vier handentworfene Kandidaten statt einer gesampelten oder optimierten Kandidatenmenge; die Kostengewichte sind illustrativ, kein kalibriertes Risiko.",
+      "l5": "Health ist binär (ausgefallen/gesund); allmähliche Degradation, Detektionsverzögerungen und Fehlalarme sind nicht modelliert. Die Geschwindigkeitsunsicherheit σ wird im Weltmodell geführt, aber nicht in die Entscheidung propagiert.",
+      "l6": "Kollisionsprüfung: Ego als Kreis, aufgebläht um die Lokalisierungs-σ, gegen orientierte Rechtecke — konservativ, aber ohne Swept Volume oder Prädiktionsunsicherheit.",
+      "l7": "Keine Konformitätsbehauptung zur UN R157 oder einer anderen Norm; der Wert 4,0 m/s² ist ein daraus übernommener Parameter.",
+      "title": "Grenzen und Vereinfachungen dieser Simulation"
+    },
+    "methods": {
+      "cbf": {
+        "name": "Safety-Filter / Control Barrier Functions",
+        "text": "Sichere Menge {h(x) ≥ 0}; ein QP korrigiert den Nominalbefehl minimal, sodass die Menge invariant bleibt (Ames et al. 2019). Elegant und echtzeitfähig — wenn Barriere, Dynamik und QP-Feasibility halten; Perzeption bleibt außen vor."
+      },
+      "colIdea": "Idee, Stärke, Grenze",
+      "colMethod": "Verfahren",
+      "contingency": {
+        "name": "Contingency Planning",
+        "text": "Gemeinsames Anfangssegment, das sich je Hypothese über andere Verkehrsteilnehmer verzweigt und das Commitment aufschiebt, bis Unsicherheit sich auflöst. Vermeidet Überkonservatismus und Naivität — die Hypothesenmenge muss die Realität abdecken, gelernte Modelle tragen keine Garantie."
+      },
+      "intro": "In Serie dominieren Sampling/Optimierung plus regelbasierte Safety-Checks und redundante Architektur. Jede formale Garantie ist konditional — sie gilt unter Annahmen über Perzeption, Fremdverhalten und Dynamikmodell, also genau die Teile, die man nicht garantieren kann.",
+      "mpc": {
+        "name": "Trajektorienoptimierung / MPC",
+        "text": "Optimalsteuerung mit Dynamikmodell und Nebenbedingungen, rezedierend neu gelöst. Glatt und constraint-explizit — aber nichtkonvex, und Solver-Timeout oder Infeasibility braucht selbst einen Fallback."
+      },
+      "parallel": {
+        "name": "Parallele Planung (Nominal + Fallback)",
+        "text": "Fallback-Trajektorien in jedem Zyklus neben der nominalen mitplanen und prüfen; Nominalplan nur freigeben, wenn ein Fallback existiert. Im Fehlerfall sofort verfügbar — teilt aber dieselbe Perzeption (Common Cause). Diese Seite ist eine Miniatur davon."
+      },
+      "reachability": {
+        "name": "Reachability-Analyse",
+        "text": "Erreichbare Mengen von Ego und anderen unter begrenzten Verhaltensannahmen berechnen; online prüfen, ob die Nominaltrajektorie keinen Unfall verursachen kann und ein Fallback existiert (Pek et al. 2020). Echte Garantie relativ zu den Annahmen — konservativ und schwer skalierbar."
+      },
+      "sampling": {
+        "name": "Sampling / Lattice (Frenet)",
+        "text": "Zielzustände samplen, mit Polynomen verbinden, hart filtern, per Kosten wählen. Deterministische Laufzeit, erklärbar — aber die Diskretisierung kann die einzige sichere Trajektorie verfehlen; keine Vollständigkeitsgarantie."
+      },
+      "simplex": {
+        "name": "Safety Monitor / Runtime Assurance (Simplex)",
+        "text": "Komplexer Nominal-Controller plus einfacher, verifizierter Safety-Controller plus Entscheidungsmodul, das nahe der Grenze der zertifizierten sicheren Region umschaltet. Trennt Leistungs- von Sicherheitsnachweis — der Monitor muss unabhängig und rechtzeitig detektieren."
+      },
+      "title": "Verfahren im Vergleich"
+    },
+    "mrcSafe": {
+      "text": "Eine MRC minimiert Risiko; sie beseitigt es nicht. Ein Halt in der Fahrspur kann die akzeptierte Risikoschwelle überschreiten und ist dann kein sicherer Zustand im Sinne von ISO 26262 / ISO/TS 5083. Genau deshalb bestraft die Kostenfunktion hier den Halt in der Spur, und deshalb erlaubt die UN R157 einen MRM-Spurwechsel in eine Ziel-Haltefläche, wenn er das Risiko senkt. Standstreifen oben blockieren und vergleichen: gleiche Stop-Zeit, gleicher Bremsweg — deutlich anderes Restrisiko.",
+      "title": "Warum eine MRC kein sicherer Zustand ist"
+    },
+    "pipeline": {
+      "candidates": {
+        "text": "Nominalfortsetzung plus Fallback-Kandidaten (Standstreifen-Halt, Halt in der Spur, härterer Standstreifen-Halt) werden in jedem Zyklus parallel zur Nominalplanung erzeugt, damit der Fallback im Fehlerfall sofort verfügbar ist — kein Planungs-Timeout im kritischen Moment.",
+        "title": "3 · Kandidaten-Erzeugung"
+      },
+      "filters": {
+        "text": "Kandidaten müssen zuerst harte Filter bestehen: Verzögerungsgrenze (4,0 m/s², Zielwert der UN R157 für das MRM), Standstreifen frei, Querbeschleunigungsgrenze, Kollision gegen Objekte des Weltmodells und — nach Auslösung — tatsächlich eine MRC erreichen. Erst dann entscheidet eine risikodominierte Kostenfunktion; Anhalten in der Fahrspur trägt einen großen Risikoterm, weshalb der Standstreifen-Halt gewinnt, sobald er zulässig ist.",
+        "title": "4 · Harte Filter, dann Kosten"
+      },
+      "intro": "Die Implementierung spiegelt die Architektur eines echten Stacks, reduziert auf den entscheidungsrelevanten Kern:",
+      "monitor": {
+        "text": "Eine unabhängige Entscheidungsschicht prüft die Invariante und wählt den günstigsten zulässigen Fallback. Ohne Trigger lässt sie den Nominalkandidaten fahren, meldet aber trotzdem, ob ein zulässiges MRM existiert, damit das Verhalten angepasst werden kann, bevor die Invariante verletzt ist. Das ist die Runtime-Assurance-Idee: Das Sicherheitsargument ruht auf Monitor plus Fallback, nicht auf dem Nominalstack.",
+        "title": "5 · Safety Monitor"
+      },
+      "sensors": {
+        "text": "Kamera (Semantik; schwach bei Blendung, Dunkelheit, Verschmutzung), LiDAR (präzise 3D-Geometrie; schwach bei Niederschlag), Radar (Reichweite und Relativgeschwindigkeit, wetterrobust; grobe Winkel), GNSS/IMU/Odometrie für die Lokalisierung. Entscheidend ist diverse Redundanz: gleiche Sensoren teilen Common-Cause-Fehler (Wetter, Verschmutzung, Software, Versorgung). Die sechs Health-Flags oben stehen für diese Schicht.",
+        "title": "1 · Diverse Sensorik"
+      },
+      "title": "Pipeline: von den Sensoren zur Trajektorie",
+      "trajectory": {
+        "text": "Längs konstante Verzögerung, quer ein quintisches Polynom (Quergeschwindigkeit und Querbeschleunigung an beiden Enden null). Die gemessene Querbeschleunigung v²·κ entlang der Bahn (0,66 m/s² im Referenzfall) liegt etwas über dem Filterwert der Quintik (0,58 m/s²) — die Kennzahlen-Kachel zeigt den gemessenen Wert, die Kandidaten-Tabelle den Filterwert.",
+        "title": "6 · Trajektorie"
+      },
+      "world": {
+        "text": "Objektliste oder Belegungsraster, multimodale Prädiktion, Lokalisierungszustand mit Kovarianz. Für die Fallback-Planung sind explizite Unsicherheiten wichtiger als Punkt-Schätzungen: Sie bestimmen Sicherheitsabstände und ob ein Spurwechsel ins Unbekannte zulässig ist. Hier sind Objekte statische Rechtecke und die Lokalisierungsunsicherheit σ bläht die Kollisionsprüfung auf — σ in den Expertenparametern erhöhen, mit Objekt auf dem Standstreifen, und zusehen, wie der Standstreifen-Kandidat fällt.",
+        "title": "2 · Weltmodell mit Unsicherheiten"
+      }
+    },
+    "sources": {
+      "intro": "Auswahl aus dem Forschungsbericht hinter dieser Seite (gelesen am 14.12.2026 über den Web-Index; Normtexte sind überwiegend paywalled, daher werden offizielle Scope-Seiten, UNECE-Originale und peer-reviewte Arbeiten zitiert).",
+      "note": "Preprints sind als solche gekennzeichnet. Die UNECE-ADS-Regulierung wird als Entwurf vom Januar 2026 zitiert, nicht als verabschiedetes Recht.",
+      "title": "Quellen"
+    },
+    "standards": {
+      "colName": "Rahmenwerk",
+      "colRole": "Rolle für Fallback / MRM",
+      "ieee2846": {
+        "name": "IEEE Std 2846-2022",
+        "text": "Mindestannahmen über vernünftig vorhersehbares Verhalten anderer Verkehrsteilnehmer für sicherheitsbezogene Modelle. Die normative Antwort auf die Frage, wie böse die Umgebung in meiner Fallback-Garantie sein darf. Perzeptionsfehler sind out of scope; Gesamtsicherheit wird nicht garantiert."
+      },
+      "intro": "Kein Rahmenwerk schreibt einen Planungsalgorithmus vor. Gefordert werden eine definierte Fehlerreaktion mit MRC als Endzustand, Überwachung und ein nachvollziehbares Argument, dass das Restrisiko vertretbar ist. Klauselgenaue Zitate werden bewusst vermieden; die Normtexte sind überwiegend paywalled.",
+      "iso21448": {
+        "name": "ISO 21448 (SOTIF)",
+        "text": "Sicherheit der beabsichtigten Funktion ohne Fehler: Gefahren durch Spezifikations- und Performance-Insuffizienzen von Sensorik, Perzeption und Prädiktion. Fragt, ob das MRM auch dann sicher ist, wenn nichts kaputt ist, aber die Szene falsch verstanden wurde. Komplementär zu ISO 26262."
+      },
+      "iso26262": {
+        "name": "ISO 26262",
+        "text": "Funktionale Sicherheit von E/E-Systemen: Gefahrenanalyse, ASIL, sicherer Zustand, Fehlerdetektions- und Reaktionszeiten, Dependent Failure Analysis. Erklärt, warum ein Fallback-Pfad unabhängig sein muss; enthält keine Fahrverhaltens- oder MRM-Semantik."
+      },
+      "iso5083": {
+        "name": "ISO/TS 5083:2025",
+        "text": "Guidance für Level 3/4 (Nachfolger von ISO/TR 4804, „Safety First for Automated Driving“): Safety by Design, V&V, Post-Deployment, inklusive MRC-/MRM-Konzepten und der Trennung von MRC und sicherem Zustand."
+      },
+      "iso8800": {
+        "name": "ISO/PAS 8800:2024",
+        "text": "Safety and AI: Tailoring von ISO 26262 + ISO 21448 für KI-Elemente — Output-Insuffizienzen, Assurance Argument, Datenbetrachtungen. Relevant, sobald Perzeption oder Planung ML-basiert sind."
+      },
+      "j3016": {
+        "name": "SAE J3016",
+        "text": "Nur Taxonomie: definiert Level, DDT, ODD, DDT-Fallback und MRC. Explizit keine Spezifikation und keine Anforderungen — gemeinsame Sprache, keine Nachweiskraft."
+      },
+      "r157": {
+        "name": "UN-Regelung Nr. 157 (ALKS)",
+        "text": "Die konkreteste verbindliche MRM-Vorschrift (Level 3, Autobahn): Bleibt die Fahrerreaktion aus oder liegt ein schwerer Fehler vor, ist ein risikominimierendes MRM auszuführen; Ziel-Verzögerung ≤ 4,0 m/s², Warnblinker, Ende nur im Stillstand; neuere Amendments regeln den MRM-Spurwechsel in eine Haltefläche. Der 4,0-m/s²-Filter dieser Seite stammt von hier — als Parameter, nicht als Konformitätsbehauptung."
+      },
+      "title": "Normen und Rahmenwerke",
+      "ul4600": {
+        "name": "UL 4600",
+        "text": "Zielbasierter Safety-Case-Standard für autonome Produkte ohne menschliche Supervision: Claim–Argument–Evidence. Sagt, was ein Fallback-Argument abdecken muss, nicht, wie die Trajektorie zu berechnen ist."
+      },
+      "unece": {
+        "name": "UNECE-ADS-Regulierung (Entwurf)",
+        "text": "Outcome-orientierte Anforderungen plus Safety Management System, strukturierter Safety Case, Testing Credibility und In-Service-Monitoring statt preskriptiver Manöverregeln. Grundlage: Entwurf ECE/TRANS/WP.29/GRVA/2026/3 (Januar 2026); nicht als verabschiedetes Recht zu zitieren."
+      }
+    },
+    "states": {
+      "text": "Nominal → Degraded (reduzierte Geschwindigkeit/ODD, größere Abstände) → MRM → MRC, mit dem Emergency Maneuver als jederzeit möglichem Interrupt. Ein einzelner Sensorausfall degradiert diese Simulation nur (Kamera-Schalter testen); Planer-, Lokalisierungs- oder Aktorik-Ausfall löst das MRM aus. An Kreuzungen zählt der Commitment Point: Danach ist Anhalten vor der Konfliktzone nicht mehr möglich oder sicherer als Durchfahren, der Fallback muss also „Kreuzung räumen, dann halten“ lauten. Remote-Assistenz darf nie der einzige Fallback sein — Verbindungsverfügbarkeit ist nicht garantierbar, also muss das Fahrzeug ohne Antwort eigenständig in die MRC gehen; Remote-Hilfe ist ein Verfügbarkeits-, kein Sicherheitsbaustein.",
+      "title": "Zustandsautomat, Commitment Point, Remote-Assistenz"
+    },
+    "terms": {
+      "ddt": {
+        "term": "DDT-Fallback",
+        "text": "Reaktion auf einen für die Fahraufgabe (Dynamic Driving Task) relevanten Fehler oder auf das Verlassen der Operational Design Domain (ODD): Der Nutzer übernimmt oder das ADS erreicht eine MRC (SAE J3016). Auf dieser Seite sind die Fehler-Schalter der Auslöser; Planer-, Lokalisierungs- und Aktorik-Ausfall starten den Fallback."
+      },
+      "emergency": {
+        "term": "Emergency Maneuver",
+        "text": "Reaktion auf plötzliche, unmittelbare Kollisionsgefahr (starkes Bremsen, Ausweichen) — zeitkritisch und reaktiv, im Gegensatz zum geplanten, mehrstufigen MRM. In dieser Simulation würde es das MRM jederzeit unterbrechen; als Kandidat ist es nicht modelliert."
+      },
+      "mrc": {
+        "term": "Minimal Risk Condition (MRC)",
+        "text": "Der Endzustand: ein stabiler, angehaltener Zustand, der das Kollisionsrisiko senkt, wenn eine Fahrt nicht fortgesetzt werden kann oder sollte (SAE J3016). Hier: Stillstand, vorzugsweise auf dem Standstreifen."
+      },
+      "mrm": {
+        "term": "Minimal Risk Maneuver (MRM)",
+        "text": "Das Manöver selbst: das Fahrzeug unter Risikominimierung in eine MRC bringen — in der Spur abbremsen, auf den Standstreifen wechseln, mit Warnblinker anhalten. Operativer Begriff in UN-Regelung Nr. 157 und ISO/TS 5083; J3016 definiert ihn nicht eigenständig. Hier: die gewählte Kandidaten-Trajektorie."
+      },
+      "path": {
+        "term": "Fallback Path / Fallback-Trajektorie",
+        "text": "Ingenieurbegriff (kein SAE-Begriff) für die konkrete Bahn des MRM bzw. einer Safety-Layer-Ersatztrajektorie, vorab oder laufend neben dem Nominalplan mitgeplant."
+      },
+      "title": "Begriffe"
+    },
+    "title": "Hintergrund: Fallback-Pfade und Minimal Risk Maneuvers",
+    "try": {
+      "t1": "Referenz (80 km/h, Planer-Ausfall): Standstreifen-Halt mit 2,8 m/s², Stillstand 7,9 s nach dem Trigger, 88 m Bremsweg. Geschwindigkeit auf 130 km/h erhöhen — die Geschwindigkeit, nicht das Manöver, dominiert den Weg.",
+      "t2": "Blockierter Standstreifen / Objekt auf dem Standstreifen: Die Standstreifen-Kandidaten werden verworfen (Filtergründe in der Tabelle) und das Fahrzeug hält in der Spur — gleiche Physik, höheres Restrisiko (MRC ≠ sicherer Zustand).",
+      "t3": "Zu harte Verzögerung: kein zulässiger Fallback, Invariante verletzt, keine Trajektorie. Verzögerung senken, bis die Invariante wieder hält — diese Grenze ist die Anpassung, die das System früher geschuldet hätte.",
+      "t4": "Sensordegradation vs. Lokalisierungsausfall: Ein Sensorausfall degradiert nur; Lokalisierungsverlust löst das MRM aus und seine σ bläht die Kollisionsprüfung auf.",
+      "t5": "Gesundes System: kein Trigger, Nominalfahrt — aber der Monitor bewertet die Invariante trotzdem. Dinge kaputt machen, bis sie ohne Trigger kippt.",
+      "title": "Ausprobieren: Presets als Experimente"
+    },
+    "validation": {
+      "text": "Kalra & Paddock (RAND, 2016) zeigten, dass hunderte Millionen bis hunderte Milliarden Testmeilen nötig wären, um Fatalitäts- oder Verletzungsraten statistisch nachzuweisen — Testfahren allein kann Sicherheit nicht beweisen. Die akzeptierte Antwort ist Multi-Pillar: szenariobasierte Simulation mit Parameter-Sweeps und Adversarial-Suche, Track-Tests, Feldtests mit Sicherheitsfahrer, formale Methoden für Teilargumente, Safety Case als Klammer (UL 4600, UNECE ADS) und In-Service-Monitoring mit Rückkopplung in die Entwicklung. Für Fallback speziell zählen Fault-Injection-Szenarien zu den ungünstigsten Zeitpunkten — Sensor- oder Aktorik-Verlust mitten im Spurwechsel oder auf der Kreuzung — mehr als Nominal-Szenarien. Diese Seite ist ein solches Fault-Injection-Werkzeug im Kleinformat: deterministisch, reproduzierbar (Run-ID), exportierbar.",
+      "title": "Validierung: Warum Kilometer nicht reichen"
+    }
+  },
+  "fault": {
+    "actuators": "Aktorik ausgefallen",
+    "camera": "Kamera ausgefallen",
+    "lidar": "LiDAR ausgefallen",
+    "localization": "Lokalisierung ausgefallen",
+    "planner": "Planer ausgefallen",
+    "radar": "Radar ausgefallen"
+  },
+  "faults": "Fehlerinjektion",
+  "faultsHint": "An bedeutet ausgefallen. Planer-, Lokalisierungs- oder Aktorik-Ausfall löst den DDT-Fallback aus; ein einzelner Sensorausfall degradiert das System nur.",
+  "kpi": {
+    "brakingDistance": "Bremsweg",
+    "chosen": "Gewählter Kandidat",
+    "invariant": "Fallback-Invariante",
+    "maxDecel": "Max. Verzögerung",
+    "maxLat": "Max. Querbeschleunigung v²·κ (gemessen)",
+    "no": "verletzt",
+    "stopTime": "Zeit bis Stillstand (ab Trigger)",
+    "yes": "erfüllt"
+  },
+  "laneChangeTime": "Spurwechsel-Dauer",
+  "laneChangeTimeHint": "Dauer des quintischen Querversatzes auf den Standstreifen.",
+  "maxLateral": "Max. Querbeschleunigung (Filter)",
+  "maxLateralHint": "Harter Filter für den Spurwechsel, gemessen als v²·κ entlang der Trajektorie.",
+  "modified": "geändert",
+  "offline": {
+    "retry": "Erneut versuchen",
+    "startHint": "Backend (aus dem Repo-Wurzelverzeichnis): motion-engine-api --port 8000 — oder für die Web-Entwicklung npm run dev in web/ mit der API auf Port 8000.",
+    "text": "Diese Seite rechnet echte Szenarien auf dem Backend; ohne API gibt es nichts Ehrliches zu zeigen, also werden keine Ersatzdaten angezeigt. Backend starten und erneut versuchen.",
+    "title": "Die MotionEngine-API ist nicht erreichbar"
+  },
+  "player": {
+    "pause": "Pause",
+    "play": "Abspielen",
+    "restart": "Neustart",
+    "speed": "Abspieltempo",
+    "state": "Zustand",
+    "time": "Zeit",
+    "values": "t = {{t}} s · v = {{v}} km/h · x = {{x}} m · y = {{y}} m"
+  },
+  "preset": "Szenario-Preset",
+  "presetHint": "Die Presets kommen aus der API. Jede Änderung an den Reglern startet das Szenario live mit deinen Overrides neu.",
+  "resetPreset": "Auf Preset-Werte zurücksetzen",
+  "runId": "Lauf {{id}}",
+  "running": "Läuft …",
+  "samples": {
+    "a": "a [m/s²]",
+    "ay": "a_y [m/s²]",
+    "csv": "CSV herunterladen",
+    "hint": "Die vollständige abgetastete Trajektorie (dt aus dem Szenario) steckt in den Downloads.",
+    "json": "JSON herunterladen",
+    "state": "Zustand",
+    "t": "t [s]",
+    "title": "Stützstellen der Trajektorie (sekündlich)",
+    "v": "v [km/h]",
+    "x": "x [m]",
+    "y": "y [m]"
+  },
+  "setup": "Szenario und Fehlerinjektion",
+  "shoulderFree": "Standstreifen frei",
+  "shoulderHint": "Aus: Der Standstreifen ist blockiert, Standstreifen-Kandidaten werden verworfen.",
+  "speed": "Geschwindigkeit",
+  "speedHint": "Ego-Geschwindigkeit zum Zeitpunkt des Fehlers.",
+  "state": {
+    "degraded": "Degraded",
+    "mrc": "MRC",
+    "mrm": "MRM",
+    "nominal": "Nominal"
+  },
+  "status": {
+    "chosen": "Gewählt: {{name}}",
+    "chosenNone": "Kein Kandidat gewählt — der Monitor weigert sich, eine ungeprüfte Trajektorie auszugeben. Das Verhalten hätte früher angepasst werden müssen (langsamer fahren, mehr Abstand, Situation gar nicht erst eingehen).",
+    "degraded": "Degradiert (Sensorverlust)",
+    "invariantOk": "Invariante erfüllt: Ein zulässiges MRM existiert",
+    "invariantViolated": "Invariante verletzt: Kein zulässiges MRM",
+    "noTrigger": "Kein Trigger — Nominalfahrt",
+    "trigger": "DDT-Fallback ausgelöst"
+  },
+  "subtitle": "Was passiert, wenn Planer, Lokalisierung oder Aktorik ausfallen? Fehler injizieren, zusehen, wie der Safety Monitor aus geprüften Kandidaten ein Minimal Risk Maneuver (MRM) wählt — und ob überhaupt ein Fallback existiert.",
+  "timeline": {
+    "hint": "Nominal → Degraded → MRM → MRC. Die Markierung folgt der Abspielzeit.",
+    "title": "Zustandsverlauf"
+  },
+  "title": "Fallback / Minimal Risk",
+  "triggerHint": "Sekunden Nominalfahrt, bevor die injizierten Fehler wirken.",
+  "triggerReason": {
+    "actuators_failed": "Aktorik ausgefallen",
+    "localization_failed": "Lokalisierung ausgefallen",
+    "planner_failed": "Planer ausgefallen"
+  },
+  "triggerTime": "Trigger-Zeit",
+  "view": {
+    "chosenPath": "Gewählte Trajektorie",
+    "feasiblePath": "Zulässig, nicht gewählt",
+    "hint": "Fahrspur und Standstreifen (rechts, negatives y), Objekte des Weltmodells, die gewählte Trajektorie und die übrigen Kandidaten, rekonstruiert aus ihren Parametern (konstante Verzögerung, quintischer Querversatz).",
+    "lane": "Fahrspur",
+    "object": "Objekt",
+    "rejectedPath": "Verworfener Kandidat",
+    "shoulder": "Standstreifen",
+    "shoulderBlocked": "Standstreifen (blockiert)",
+    "title": "Draufsicht",
+    "triggerPoint": "Trigger"
+  }
+}

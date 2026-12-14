@@ -154,6 +154,51 @@ export interface ControlRun { name: string; label: string; params: Record<string
 export interface ControlResult { path: { kind: string; x: number[]; y: number[]; kappa: number[]; s: number[]; maneuver_start: number }; speed: number; duration: number; plant: string; mu: number;
   vehicle: { wheelbase: number; length: number; width: number }; runs: ControlRun[] }
 export interface ChatStatus { available: boolean; installed: boolean; credential: boolean; model: string }
+
+// ---- minimal-risk / fallback scenarios (vdsim.simulation.fallback_scenarios)
+export interface FaultFlags { camera: boolean; lidar: boolean; radar: boolean; localization_ok: boolean; planner_ok: boolean; actuators_ok: boolean }
+export interface ScenarioObject { id: number; type: string; x: number; y: number; psi: number; length: number; width: number }
+export interface MinimalRiskPreset {
+  id: string; title: string; title_de: string; description: string; description_de: string;
+  speed_kmh: number; deceleration: number; max_deceleration: number; lane_width: number;
+  shoulder_free: boolean; shoulder_side: number; lane_change_time: number; max_lateral_acceleration: number;
+  dt: number; trigger_time_s: number; faults: FaultFlags; objects: ScenarioObject[];
+  ego_pos_sigma: number; ego_speed_sigma: number;
+}
+export interface MinimalRiskRunRequest {
+  preset: string; speed_kmh?: number; deceleration?: number; max_deceleration?: number; lane_width?: number;
+  shoulder_free?: boolean; shoulder_side?: number; lane_change_time?: number; max_lateral_acceleration?: number;
+  dt?: number; trigger_time_s?: number; faults?: FaultFlags; objects?: ScenarioObject[];
+  ego_pos_sigma?: number; ego_speed_sigma?: number;
+}
+export interface MinimalRiskCandidate {
+  name: string; kind: string; feasible: boolean; reasons: string[]; cost: number; deceleration: number;
+  lateral_shift: number; stop_time: number | null; stop_distance: number | null; max_lateral_acceleration: number;
+  // sampled candidate path (world frame, ISO 8855, SI units), delivered by the backend
+  path: { t: number[]; x: number[]; y: number[] };
+}
+export interface MinimalRiskMetrics {
+  initial_speed_kmh: number; initial_speed_mps: number; trigger_time_s: number | null;
+  time_to_standstill_s: number | null; standstill_time_s: number | null; braking_distance_m: number | null;
+  total_distance_m: number; max_deceleration_mps2: number; max_lateral_acceleration_mps2: number;
+  final_speed_mps: number; final_x_m: number; final_y_m: number; duration_s: number; sample_count: number;
+  reaches_mrc: boolean;
+}
+export interface MinimalRiskTrajectory {
+  t: number[]; x: number[]; y: number[]; theta: number[]; v: number[]; a: number[]; kappa: number[];
+  ay: number[]; s: number[]; d: number[]; state: string[];
+}
+export interface MinimalRiskRun {
+  run_id: string; scenario: MinimalRiskPreset; trigger_active: boolean; trigger_reasons: string[];
+  degraded: boolean; invariant_satisfied: boolean; chosen: string | null; candidates: MinimalRiskCandidate[];
+  state_timeline: { state: string; t_start: number; t_end: number }[]; metrics: MinimalRiskMetrics;
+  trajectory: MinimalRiskTrajectory;
+  world_model: {
+    ego: { x: number; y: number; psi: number; speed_mps: number; speed_kmh: number; t: number };
+    shoulder_free: boolean; shoulder_side: number; lane_width_m: number; health: FaultFlags;
+    objects: ScenarioObject[]; uncertainties: { ego_pos_sigma_m: number; ego_speed_sigma_mps: number };
+  };
+}
 export interface SimulationView { kind: "simulation"; request: Record<string, unknown>; model: string; stop_code: string; simulated_time: number; wall_time: number; kpis: Kpi[]; signals: Record<string, (number | null)[]> }
 export interface PlanView {
   kind: "plan"; request: Record<string, unknown>; road: RoadGeometry | null; trajectory: { x: (number | null)[]; y: (number | null)[]; v: (number | null)[]; t: (number | null)[] };
@@ -309,6 +354,10 @@ export function createClient(settings: Pick<Settings, "apiBase" | "apiKey">) {
     knowledgeNodes: (q: string, s?: AbortSignal) => request<KnowledgeNode[]>("GET", `/knowledge/nodes?limit=60&q=${encodeURIComponent(q)}`, undefined, s),
     knowledgeExplain: (id: string, s?: AbortSignal) => request<KnowledgeExplain>("GET", `/knowledge/explain?id=${encodeURIComponent(id)}`, undefined, s),
     componentDoc: (spec: string, s?: AbortSignal) => request<{ label: string; doc: Record<string, unknown> | null; params: ComponentParam[]; inputs: Record<string, unknown>; outputs: Record<string, unknown> }>("GET", `/knowledge/components/${spec}`, undefined, s),
+    minimalRiskScenarios: async (s?: AbortSignal): Promise<MinimalRiskPreset[]> =>
+      (await request<{ scenarios: MinimalRiskPreset[] }>("GET", "/minimal-risk/scenarios", undefined, s)).scenarios,
+    runMinimalRiskScenario: (body: MinimalRiskRunRequest, s?: AbortSignal) =>
+      request<MinimalRiskRun>("POST", "/minimal-risk/scenarios/run", body, s),
     chatStatus: (s?: AbortSignal) => request<ChatStatus>("GET", "/chat/status", undefined, s),
     chatDelete: (id: string) => request<void>("DELETE", `/chat/${encodeURIComponent(id)}`),
     async *chat(body: { message: string; conversation_id?: string | null }, signal?: AbortSignal): AsyncGenerator<ChatEvent> {

@@ -49,6 +49,7 @@ from .schemas import (
     HealthResponse,
     KPIModel,
     MinimalRiskRequest,
+    MinimalRiskScenarioRunRequest,
     ParameterInfo,
     ParkRequest,
     PlanCycle,
@@ -868,6 +869,39 @@ def create_app(api_key=None, max_concurrency=None, max_sim_time=None, max_wall_t
         else:
             result["trajectory"] = None
         return result
+
+    @app.get("/minimal-risk/scenarios", tags=["planning"], dependencies=secured,
+             summary="Minimal risk scenario presets (fault injection, world model, parameters)")
+    def minimal_risk_scenarios():
+        from ..simulation.fallback_scenarios import list_scenario_presets
+
+        return {"scenarios": list_scenario_presets()}
+
+    @app.post("/minimal-risk/scenarios/run", tags=["planning"], dependencies=secured,
+              summary="Run a minimal risk scenario (preset or custom parameters): decision, "
+                      "candidates, state timeline, metrics, trajectory")
+    def minimal_risk_scenario_run(req: MinimalRiskScenarioRunRequest):
+        from ..simulation.fallback_scenarios import (
+            FaultInjection,
+            MinimalRiskScenario,
+            ScenarioObject,
+            get_scenario_preset,
+            run_minimal_risk_scenario,
+        )
+
+        try:
+            scenario = (MinimalRiskScenario() if req.preset == "custom"
+                        else get_scenario_preset(req.preset))
+            overrides = {name: value for name, value in req.model_dump().items()
+                         if name != "preset" and value is not None}
+            if "faults" in overrides:
+                overrides["faults"] = FaultInjection(**overrides["faults"])
+            if "objects" in overrides:
+                overrides["objects"] = tuple(ScenarioObject(**obj) for obj in overrides["objects"])
+            scenario = scenario.with_overrides(**overrides)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        return run_minimal_risk_scenario(scenario).to_dict()
 
     # ------------------------------------------------------------------------- development environment
     from .control import create_router as _control_router

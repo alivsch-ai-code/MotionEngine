@@ -76,7 +76,7 @@ class CARLABridge:
             conn.load_map(self.map_name)
 
         inst = build_scen(self.scenario_name, seed=self.seed)
-        vehicle_cfg = load_vehicle_preset(self.vehicle_name or getattr(inst, "vehicle", "mid_size_sedan"))
+        load_vehicle_preset(self.vehicle_name or getattr(inst, "vehicle", "mid_size_sedan"))  # validates the preset
         dt = 0.01
 
         conn.set_synchronous(dt=dt)
